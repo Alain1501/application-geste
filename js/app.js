@@ -392,7 +392,7 @@
 
   /* ---------- Pointeur et maintien ---------- */
   var ptr = { x: -200, y: -200, has: false, seen: 0, src: '' };
-  var dwell = { el: null, t0: 0, locked: null };
+  var dwell = { el: null, t0: 0, locked: null, lockedAt: 0 };
   var handSince = 0;
   var cursor = $('cursor'), cProg = $('cProg');
   var RING = 163.4;
@@ -454,10 +454,11 @@
     if (lock.active) {
       var moved = Math.hypot(ptr.x - lock.x, ptr.y - lock.y) > 150;
       var age = now - lock.t0;
-      if (age < 700 || (!moved && age < 4000)) { clearDwell(); return; }
-      lock.active = false;
+      if (age < 900) { clearDwell(); return; }
+      lock.active = false; dwell.locked = null;
     }
 
+    if (dwell.locked && now - dwell.lockedAt > 1500) dwell.locked = null;
     var under = document.elementFromPoint(disp.x, disp.y);
     var target = under && under.closest ? under.closest('[data-dwell]') : null;
     if (target && target.closest('[hidden]')) target = null;
@@ -474,7 +475,7 @@
       dwell.el.style.setProperty('--rx', Math.max(-0.5, Math.min(0.5, (disp.x - br.left) / br.width - 0.5)).toFixed(3));
       dwell.el.style.setProperty('--ry', Math.max(-0.5, Math.min(0.5, (disp.y - br.top) / br.height - 0.5)).toFixed(3));
       cProg.style.strokeDashoffset = RING * (1 - pr);
-      if (pr >= 1) { var el = dwell.el; clearDwell(); dwell.locked = el; el.click(); }
+      if (pr >= 1) { var el = dwell.el; clearDwell(); dwell.locked = el; dwell.lockedAt = now; el.click(); }
     }
   }
 
