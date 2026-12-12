@@ -97,6 +97,7 @@
     lastActivity = performance.now();
     $('langChip').hidden = (name === 'attract' || name === 'lang' || name === 'shield');
     sh.on = (name === 'shield');
+    Snd.whoosh();
     startLock();
     if (keep) { setTexts(); return; }
     if (name === 'lang') renderLangTexts(tickLang());
@@ -128,6 +129,7 @@
   function startGame() {
     setPetals(0);
     state.q = 0; state.answered = false; state.returnTo = null; state.age = 0; state.carnet = ''; state.res = []; state.flipped = 0;
+    Snd.start();
     var c = center($('preview')); FX.burst(c.x, c.y, { count: 40, power: 1.4 }); FX.ring(c.x, c.y, '#6d28d9');
     show('lang');
   }
@@ -201,13 +203,14 @@
     if (el.classList.contains('flipped')) return;
     el.classList.add('flipped'); el.removeAttribute('data-dwell'); el.classList.remove('aim'); el.style.removeProperty('--p');
     state.flipped++;
+    Snd.flip();
     $('cardsCount').textContent = state.flipped + ' / 4';
     var c = center(el), col = el.style.getPropertyValue('--a');
     FX.burst(c.x, c.y, { count: 26, colors: [col, '#ffd800', '#fff'], power: 1.1 });
     setTimeout(function () { FX.ring(c.x, c.y, col); }, 300);
     if (state.flipped === 4) {
       setTimeout(function () {
-        $('cardsDone').hidden = false; $('btnCardsCont').hidden = false;
+        $('cardsDone').hidden = false; $('btnCardsCont').hidden = false; Snd.good();
         var r = $('cardsRow').getBoundingClientRect();
         FX.confetti(r.left + r.width / 2, r.top + r.height * 0.9, 90, 1.3);
         FX.emojis(r.left + r.width / 2, r.top + r.height * 0.8, ['⭐', '🎉', '🛡️', '💙'], 10);
@@ -254,9 +257,11 @@
     var rc = $('react'); rc.textContent = ok ? '🎉' : '🤔'; rc.classList.remove('show'); void rc.offsetWidth; rc.classList.add('show');
     var starEl = $('stars').children[state.q];
     if (ok) {
+      Snd.good();
       FX.confetti(c.x, c.y, 80, 1.4); FX.emojis(c.x, c.y, ['⭐', '🎉', '👏', '💙'], 8);
       if (starEl) { starEl.classList.add('on'); var sc = center(starEl); FX.burst(sc.x, sc.y, { count: 20, colors: ['#ffd800', '#f1861b'] }); }
     } else {
+      Snd.bad();
       FX.emojis(c.x, c.y, ['💡', '📘', '✨'], 6);
     }
     startLock();
@@ -277,7 +282,7 @@
     $('carnetBtns').hidden = false;
   }
   function pickCarnet(el) {
-    state.carnet = el.getAttribute('data-v');
+    state.carnet = el.getAttribute('data-v'); Snd.good();
     var c = center(el);
     FX.burst(c.x, c.y, { count: 30 });
     $('s-carnet').classList.add('picked');
@@ -312,7 +317,7 @@
     $('doseExplain').textContent = T(doses === 2 ? 'ageExp2' : 'ageExp3');
   }
   function chooseAge(a, el) {
-    state.age = a;
+    state.age = a; Snd.select();
     var doses = a <= 14 ? 2 : 3;
     Array.prototype.forEach.call($('ageRow').children, function (b) {
       b.classList.toggle('sel', parseInt(b.getAttribute('data-age'), 10) === a);
@@ -343,6 +348,7 @@
       $('qrBox').innerHTML = qr.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
     } catch (e) { $('qrBox').textContent = ''; }
     try { var u = new URL(C.formUrl); $('qrUrl').textContent = u.host; } catch (e) { $('qrUrl').textContent = ''; }
+    Snd.fanfare();
     var W = window.innerWidth, H = window.innerHeight;
     FX.confetti(W * 0.2, H * 0.85, 90, 1.2); FX.confetti(W * 0.8, H * 0.85, 90, 1.2);
     setTimeout(function () { if (state.screen === 'end') FX.rain(80); }, 900);
@@ -352,6 +358,7 @@
   /* ---------- Actions ---------- */
   function act(a, el) {
     if (a === 'lang') {
+      Snd.select();
       var c = center(el); FX.burst(c.x, c.y, { count: 34 }); FX.ring(c.x, c.y, el.style.getPropertyValue('--a'));
       setLang(el.getAttribute('data-lang'));
       if (state.returnTo) { var r = state.returnTo; state.returnTo = null; show(r, true); }
@@ -383,10 +390,26 @@
   var RING = 163.4;
 
   function clearDwell() {
-    if (dwell.el) { dwell.el.classList.remove('aim'); dwell.el.style.removeProperty('--p'); }
+    if (dwell.el) { dwell.el.classList.remove('aim'); dwell.el.style.removeProperty('--p'); dwell.el.style.removeProperty('--rx'); dwell.el.style.removeProperty('--ry'); }
     dwell.el = null; cProg.style.strokeDashoffset = RING;
   }
 
+  var disp = { x: -200, y: -200 }, lastT = 0, wasActive = false;
+  function remPx() { return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }
+  function magnetTarget() {
+    if (state.screen === 'attract' || state.screen === 'shield' || lock.active) return null;
+    var R = remPx() * 6, best = null, bd = 1e9, els = document.querySelectorAll('[data-dwell]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.closest('[hidden]')) continue;
+      var r = el.getBoundingClientRect(); if (r.width < 2) continue;
+      var dx = Math.max(r.left - ptr.x, 0, ptr.x - r.right), dy = Math.max(r.top - ptr.y, 0, ptr.y - r.bottom), d = Math.hypot(dx, dy);
+      if (d < R && d < bd) { bd = d; best = { x: r.left + r.width / 2, y: r.top + r.height / 2, d: d, inside: d === 0 }; }
+    }
+    if (!best) return null;
+    var s = best.inside ? 0.4 : 0.4 * (1 - best.d / R);
+    return { x: ptr.x + (best.x - ptr.x) * s, y: ptr.y + (best.y - ptr.y) * s };
+  }
   function tick(now) {
     requestAnimationFrame(tick);
     if (C.mouseAsHand && ptr.src === 'mouse') ptr.seen = now;
@@ -395,9 +418,15 @@
     if (active) {
       lastActivity = now;
       if (!handSince) handSince = now;
-      cursor.style.transform = 'translate(' + ptr.x + 'px,' + ptr.y + 'px)';
-      if (state.screen !== 'shield') FX.trail(ptr.x, ptr.y);
+      var dtm = Math.min(0.05, (now - (lastT || now)) / 1000);
+      var m = magnetTarget(), tx = m ? m.x : ptr.x, ty = m ? m.y : ptr.y;
+      if (!wasActive) { disp.x = ptr.x; disp.y = ptr.y; }
+      var kk = 1 - Math.exp(-dtm * (m ? 13 : 24));
+      disp.x += (tx - disp.x) * kk; disp.y += (ty - disp.y) * kk;
+      cursor.style.transform = 'translate3d(' + disp.x.toFixed(1) + 'px,' + disp.y.toFixed(1) + 'px,0)';
+      if (state.screen !== 'shield') FX.trail(disp.x, disp.y);
     } else { handSince = 0; clearDwell(); dwell.locked = null; }
+    lastT = now; wasActive = active;
 
     /* accueil : une main présente démarre le jeu */
     if (state.screen === 'attract') {
@@ -417,18 +446,21 @@
       lock.active = false;
     }
 
-    var under = document.elementFromPoint(ptr.x, ptr.y);
+    var under = document.elementFromPoint(disp.x, disp.y);
     var target = under && under.closest ? under.closest('[data-dwell]') : null;
     if (target && target.closest('[hidden]')) target = null;
     if (target !== dwell.el) {
       clearDwell();
-      if (target && target !== dwell.locked) { dwell.el = target; dwell.t0 = now; target.classList.add('aim'); }
+      if (target && target !== dwell.locked) { dwell.el = target; dwell.t0 = now; target.classList.add('aim'); Snd.tick(); }
       if (!target) dwell.locked = null;
     }
     if (dwell.el) {
       var dur = parseInt(dwell.el.getAttribute('data-dwell-ms'), 10) || C.dwellMs;
       var pr = Math.min(1, (now - dwell.t0) / dur);
       dwell.el.style.setProperty('--p', pr);
+      var br = dwell.el.getBoundingClientRect();
+      dwell.el.style.setProperty('--rx', Math.max(-0.5, Math.min(0.5, (disp.x - br.left) / br.width - 0.5)).toFixed(3));
+      dwell.el.style.setProperty('--ry', Math.max(-0.5, Math.min(0.5, (disp.y - br.top) / br.height - 0.5)).toFixed(3));
       cProg.style.strokeDashoffset = RING * (1 - pr);
       if (pr >= 1) { var el = dwell.el; clearDwell(); dwell.locked = el; el.click(); }
     }
@@ -442,7 +474,8 @@
   });
   document.addEventListener('keydown', function (e) {
     lastActivity = performance.now();
-    if (e.code === 'KeyS') { toggleStaff(); }
+    if (e.code === 'KeyN') { Snd.toggle(); }
+    else if (e.code === 'KeyS') { toggleStaff(); }
     else if (e.code === 'KeyF') { toggleFull(); }
     else if (e.code === 'KeyM') { C.mouseAsHand = !C.mouseAsHand; if (!C.mouseAsHand) ptr.has = false; }
     else if (e.code === 'Escape') { resetAll(); }
@@ -615,10 +648,10 @@
         var litIdx = Math.min(sh.pops, 5);
         FX.burst(b.x + sr.left, b.y + sr.top, { count: 16, colors: batted && sh.pops < 6 ? [COLS[litIdx], '#fff', '#ffd800'] : ['#6d28d9', '#a78bfa', '#fff'], size: 0.9 });
         if (batted && sh.pops < 6) {
-          sh.litAt[sh.pops] = now; sh.pops++;
+          sh.litAt[sh.pops] = now; sh.pops++; Snd.pop(sh.pops);
           FX.ring(b.x + sr.left, b.y + sr.top, COLS[litIdx]);
           if (sh.pops === 6) {
-            sh.doneAt = now; $('shieldTitle').hidden = true; $('shieldDone').hidden = false;
+            sh.doneAt = now; Snd.shield(); $('shieldTitle').hidden = true; $('shieldDone').hidden = false;
             FX.confetti(cx + sr.left, cy + sr.top, 100, 1.6); FX.emojis(cx + sr.left, cy + sr.top, ['🛡️', '⭐', '✨', '💙'], 12);
           }
         }

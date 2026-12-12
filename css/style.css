@@ -286,3 +286,12 @@ body[data-screen="shield"] .preview{display:none}
 
 .tile span{max-width:100%;text-align:center;line-height:1.05;white-space:nowrap}
 .tile.long span{font-size:1.2rem}
+
+/* ---------- Fluidité et profondeur (retour de main façon console) ---------- */
+.tile,.contBtn,.ans,.cBtn,.ageTile,.card{will-change:transform;transform:translateZ(0)}
+.tile.aim,.cBtn.aim,.ageTile.aim,.ans.aim,.contBtn.aim{transform:perspective(70rem) rotateX(calc(var(--ry,0) * -12deg)) rotateY(calc(var(--rx,0) * 12deg)) scale(1.08)}
+.card.aim{transform:perspective(90rem) translateY(-.8rem) rotateX(calc(var(--ry,0) * -9deg)) rotateY(calc(var(--rx,0) * 9deg)) scale(1.05)}
+.tile.aim{background:radial-gradient(circle at calc(50% + var(--rx,0) * 100%) calc(50% + var(--ry,0) * 100%),rgba(255,255,255,.95),transparent 65%),linear-gradient(color-mix(in srgb,var(--a) 20%,#fff),color-mix(in srgb,var(--a) 20%,#fff))}
+.aim::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at calc(50% + var(--rx,0) * 100%) calc(50% + var(--ry,0) * 100%),rgba(255,255,255,.4),transparent 55%);z-index:2}
+.card.aim .front::before{display:none}
+.tile,.card,.statementCard,.feedback,.carnetOk li,.chips span,.ageResult{box-shadow:0 .6rem 1.8rem rgba(22,33,58,.12),0 0 0 .08rem rgba(255,255,255,.9) inset}
