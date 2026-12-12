@@ -1,9 +1,9 @@
 /* Cache hors ligne. Après un premier chargement, le jeu fonctionne sans internet. */
-var CACHE = 'geste-hpv-v11';
+var CACHE = 'geste-hpv-v15';
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    return c.addAll(['./', 'index.html', 'css/style.css?v=11', 'js/config.js?v=11', 'js/i18n.js?v=11', 'js/fx.js?v=11', 'js/sound.js?v=11', 'js/i18n2.js?v=11', 'js/i18n3.js?v=11', 'js/app.js?v=11', 'vendor/qrcode.js',
+    return c.addAll(['./', 'index.html', 'css/style.css?v=15', 'js/config.js?v=15', 'js/i18n.js?v=15', 'js/fx.js?v=15', 'js/sound.js?v=15', 'js/i18n2.js?v=15', 'js/i18n3.js?v=15', 'js/app.js?v=15', 'vendor/qrcode.js',
       'img/EMV.png', 'img/ARS.png', 'img/AM.png', 'img/CHMELUN.png', 'img/region.png', 'img/departement.png']).catch(function () {});
   }));
 });
