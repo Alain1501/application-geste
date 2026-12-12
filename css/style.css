@@ -419,3 +419,7 @@ body[data-screen="attract"] .preview{box-shadow:0 0 4rem rgba(130,160,255,.7)}
 .card{height:23.8rem}
 .card .back p{font-size:1.15rem}.card .back h3{font-size:1.7rem;margin:.2rem 0 .35rem}
 .card .back .sE{font-size:2.6rem;margin-top:.5rem}
+
+/* Écran bouclier : on coupe les effets lourds pour garder une bonne fluidité */
+body[data-screen="shield"] .rays,body[data-screen="shield"] .floaters,body[data-screen="shield"] .spot,body[data-screen="shield"] .vig,
+body[data-screen="shield"] .bg i{display:none}

@@ -602,6 +602,14 @@
   var shCanvas = $('shieldCanvas'), shCtx = shCanvas.getContext('2d'), shVideo = $('shieldVideo');
   var EMO_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
+  var spriteCache = {};
+  function sprite(ch, size) {
+    var k = ch + size; if (spriteCache[k]) return spriteCache[k];
+    var cv = document.createElement('canvas'); cv.width = cv.height = size;
+    var x = cv.getContext('2d'); x.font = Math.round(size * 0.78) + 'px ' + EMO_FONT;
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000'; x.fillText(ch, size / 2, size / 2 + size * 0.04);
+    spriteCache[k] = cv; return cv;
+  }
   function renderShield() {
     $('shieldDone').hidden = true; $('shieldTitle').hidden = false; $('btnShieldCont').hidden = true;
     var st = $('stage');
@@ -633,14 +641,14 @@
   function shieldLoop(now) {
     if (!sh.on || state.screen !== 'shield') return;
     requestAnimationFrame(shieldLoop);
-    var dt = Math.min(0.05, (now - sh.last) / 1000); sh.last = now;
+    var dt = Math.min(0.12, Math.max(0, (now - sh.last) / 1000)); sh.last = now;
     var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     var W = sh.W, H = sh.H, cx = W / 2, cy = H * 0.57, R = Math.min(W, H) * 0.33;
     var done = sh.pops >= 6;
     var sr = $('stage').getBoundingClientRect();
 
     sh.spawn -= dt;
-    if (sh.spawn <= 0 && sh.bubbles.length < 14) {
+    if ((sh.spawn <= 0 || sh.bubbles.length < 3) && sh.bubbles.length < 14) {
       sh.spawn = 0.62;
       var r = rem * (1.9 + Math.random() * 0.9);
       sh.bubbles.push({ x: W * (0.12 + Math.random() * 0.76), y: -r * 1.6, vx: (Math.random() - 0.5) * rem * 2.5, vy: rem * (6 + Math.random() * 5), r: r, rot: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 1.4, ph: Math.random() * 6 });
@@ -670,12 +678,13 @@
       } else if (b.y > H + b.r * 2) sh.bubbles.splice(i, 1);
     }
 
-    var c = shCtx; c.setTransform(sh.dpr, 0, 0, sh.dpr, 0, 0); c.clearRect(0, 0, W, H);
+    try {
+    var c = shCtx; c.setTransform(sh.dpr, 0, 0, sh.dpr, 0, 0); c.clearRect(0, 0, W, H); c.globalAlpha = 1; c.shadowBlur = 0; c.fillStyle = '#000';
     /* halo derrière l'anneau */
     if (sh.pops) {
       var g = c.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.25);
       g.addColorStop(0, 'rgba(255,255,255,' + (0.12 + sh.pops * 0.05) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.25, 0, 6.3); c.fill();
+      c.save(); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.25, 0, 6.3); c.fill(); c.restore();
     }
     for (var j = 0; j < 6; j++) {
       var lit = j < sh.pops, a0 = -Math.PI / 2 + j * Math.PI / 3 + 0.06, a1 = a0 + Math.PI / 3 - 0.12;
@@ -691,13 +700,13 @@
     if (done) {
       var sp = Math.min(1, (now - sh.doneAt) / 500), sc2 = 1 + Math.sin(sp * 3.14) * 0.25 - (1 - sp) * 0.6;
       c.save(); c.translate(cx, cy); c.scale(sc2, sc2); c.globalAlpha = sp;
-      c.font = (R * 0.9) + 'px ' + EMO_FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🛡️', 0, 0); c.restore();
+      var ds = R * 1.1; c.drawImage(sprite('🛡️', 256), -ds / 2, -ds / 2, ds, ds); c.restore();
     }
     c.textAlign = 'center'; c.textBaseline = 'middle';
     sh.bubbles.forEach(function (b) {
       c.save(); c.translate(b.x, b.y); c.rotate(b.rot);
       c.shadowColor = 'rgba(80,20,140,.35)'; c.shadowBlur = rem * 0.8; c.shadowOffsetY = rem * 0.3;
-      c.font = (b.r * 2.3) + 'px ' + EMO_FONT; c.fillText('🦠', 0, 0); c.restore();
+      var dv = b.r * 2.6; c.drawImage(sprite('🦠', 192), -dv / 2, -dv / 2, dv, dv); c.restore();
     });
     for (var f = sh.fx.length - 1; f >= 0; f--) {
       var e = sh.fx[f], p = (now - e.t) / 450;
@@ -705,6 +714,7 @@
       c.beginPath(); c.arc(e.x, e.y, e.r * (1 + p * 1.4), 0, 6.3);
       c.lineWidth = rem * 0.22 * (1 - p); c.strokeStyle = 'rgba(109,40,217,' + (0.8 * (1 - p)) + ')'; c.stroke();
     }
+    } catch (err) { if (window.console) console.error(err); }
     if ((done && now - sh.doneAt > 9000) || now - sh.t0 > 45000) leaveShield();
   }
 
