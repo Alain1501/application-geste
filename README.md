@@ -1,0 +1,20 @@
+# Application geste, jeu interactif HPV
+
+Jeu en plein écran piloté par les mains, pour interpeller les familles à l'entrée des collèges.
+Équipe mobile de vaccination Sud 77, Groupe Hospitalier Sud Île-de-France.
+
+## Utilisation
+1. Ouvrir l'adresse du site dans Chrome ou Safari sur le Mac relié au grand écran.
+2. Autoriser la caméra la première fois.
+3. Touche **F** pour le plein écran. Touche **S** pour les réglages (caméra, durée de maintien, adresse du formulaire).
+4. Touche **Échap** pour revenir à l'accueil. Touche **M** pour utiliser la souris comme une main (test sans caméra).
+
+Charger la page une première fois avec internet. Ensuite elle est mise en cache et fonctionne sans connexion.
+La caméra n'enregistre rien, tout est calculé dans le navigateur.
+
+## Parcours
+Accueil, choix de la langue (17 langues), 4 questions vrai ou faux, âge de l'enfant et nombre de doses, écran final avec QR code vers l'autorisation parentale.
+
+## Réglages
+`js/config.js` pour les valeurs par défaut (adresse du formulaire, durées). `js/i18n.js` pour les textes.
+La page ne fonctionne pas ouverte directement depuis le disque, elle doit être servie par une adresse web (https).
