@@ -419,6 +419,21 @@
     var s = best.inside ? 0.4 : 0.4 * (1 - best.d / R);
     return { x: ptr.x + (best.x - ptr.x) * s, y: ptr.y + (best.y - ptr.y) * s };
   }
+  /* Détection par rectangle : un bouton qui vient d'apparaître (animation, calque) est pris en compte même sans mouvement de la main */
+  function rectHit(x, y) {
+    var pad = remPx() * 0.5, best = null, ba = 1e12, els = document.querySelectorAll('[data-dwell]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.closest('[hidden]')) continue;
+      var scr = el.closest('.screen'); if (scr && getComputedStyle(scr).display === 'none') continue;
+      var cs = getComputedStyle(el); if (cs.pointerEvents === 'none' || cs.visibility === 'hidden') continue;
+      var r = el.getBoundingClientRect(); if (r.width < 8 || r.height < 8) continue;
+      if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) {
+        var a = r.width * r.height; if (a < ba) { ba = a; best = el; }
+      }
+    }
+    return best;
+  }
   function tick(now) {
     requestAnimationFrame(tick);
     if (C.mouseAsHand && ptr.src === 'mouse') ptr.seen = now;
@@ -462,6 +477,7 @@
     var under = document.elementFromPoint(disp.x, disp.y);
     var target = under && under.closest ? under.closest('[data-dwell]') : null;
     if (target && target.closest('[hidden]')) target = null;
+    if (!target) target = rectHit(disp.x, disp.y);
     if (target !== dwell.el) {
       clearDwell();
       if (target && target !== dwell.locked) { dwell.el = target; dwell.t0 = now; target.classList.add('aim'); Snd.tick(); }
