@@ -98,6 +98,7 @@
     $('langChip').hidden = (name === 'attract' || name === 'lang' || name === 'shield');
     sh.on = (name === 'shield');
     Snd.whoosh();
+    shock();
     startLock();
     if (keep) { setTexts(); return; }
     if (name === 'lang') renderLangTexts(tickLang());
@@ -108,6 +109,13 @@
     if (name === 'age') renderAge();
     if (name === 'end') renderEnd();
     setTexts();
+  }
+
+  function shock() {
+    var s = document.createElement('div'); s.className = 'shock';
+    var x = (typeof disp !== 'undefined' && disp.x > 0) ? disp.x : window.innerWidth / 2, y = (typeof disp !== 'undefined' && disp.x > 0) ? disp.y : window.innerHeight / 2;
+    s.style.left = x + 'px'; s.style.top = y + 'px';
+    document.body.appendChild(s); setTimeout(function () { s.remove(); }, 1000);
   }
 
   function startLock() {
@@ -395,6 +403,7 @@
   }
 
   var disp = { x: -200, y: -200 }, lastT = 0, wasActive = false;
+  var spot = $('spot'), rootStyle = document.documentElement.style;
   function remPx() { return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }
   function magnetTarget() {
     if (state.screen === 'attract' || state.screen === 'shield' || lock.active) return null;
@@ -415,6 +424,7 @@
     if (C.mouseAsHand && ptr.src === 'mouse') ptr.seen = now;
     var active = ptr.has && (now - ptr.seen) < C.handLostMs;
     cursor.classList.toggle('on', active && state.screen !== 'shield');
+    spot.classList.toggle('on', active && state.screen !== 'shield');
     if (active) {
       lastActivity = now;
       if (!handSince) handSince = now;
@@ -424,6 +434,8 @@
       var kk = 1 - Math.exp(-dtm * (m ? 13 : 24));
       disp.x += (tx - disp.x) * kk; disp.y += (ty - disp.y) * kk;
       cursor.style.transform = 'translate3d(' + disp.x.toFixed(1) + 'px,' + disp.y.toFixed(1) + 'px,0)';
+      spot.style.transform = 'translate3d(' + disp.x.toFixed(1) + 'px,' + disp.y.toFixed(1) + 'px,0)';
+      rootStyle.setProperty('--px', (disp.x / window.innerWidth - 0.5).toFixed(3)); rootStyle.setProperty('--py', (disp.y / window.innerHeight - 0.5).toFixed(3));
       if (state.screen !== 'shield') FX.trail(disp.x, disp.y);
     } else { handSince = 0; clearDwell(); dwell.locked = null; }
     lastT = now; wasActive = active;
