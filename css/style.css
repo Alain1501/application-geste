@@ -387,3 +387,15 @@ body[data-screen="attract"] .preview{box-shadow:0 0 4rem rgba(130,160,255,.7)}
 .qrCard{box-shadow:0 0 5rem rgba(140,120,255,.6),0 .8rem 2.6rem rgba(0,0,0,.5)}
 .card{box-shadow:none !important;background:none !important}
 .qrCard .qrText{color:#16213a}.qrCard .qrUrl{color:#5b6780}
+
+/* Boutons Continuer plus petits */
+.contBtn{padding:.65rem 1.7rem;font-size:1.3rem}
+.contBtn.big{padding:.75rem 2rem;font-size:1.45rem}
+.contBtn.restart{padding:.55rem 1.4rem;font-size:1.1rem}
+.statement{font-size:2.5rem}
+.statementCard{min-height:11.5rem;padding:1rem 1.8rem}
+.qEmoji{width:8rem;height:8rem;font-size:4.2rem}
+.ans{height:7.6rem}
+.answers{margin-top:1rem}
+.feedback{min-height:0;margin-top:.9rem}
+.fbText{font-size:1.3rem}.fbText strong{font-size:1.5rem}

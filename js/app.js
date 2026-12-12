@@ -17,8 +17,8 @@
   var body = document.body;
   var ALL_LANGS = window.LANG_ORDER_MAIN.concat(window.LANG_ORDER_MORE);
   var COLS = ['#2563eb', '#16a34a', '#6d28d9', '#ffd800', '#f1861b', '#be163a'];
-  var QUIZ = [{ k: 1, ans: false, e: '👧👦' }, { k: 2, ans: true, e: '🧬' }, { k: 3, ans: false, e: '👶' }, { k: 4, ans: true, e: '📝' }];
-  var CARDS = [{ k: 1, e: '🧬', c: '#6d28d9' }, { k: 2, e: '🧠', c: '#2563eb' }, { k: 3, e: '🩸', c: '#15803d' }, { k: 4, e: '🩹', c: '#be163a' }];
+  var QUIZ = [{ k: 'A', ans: true, e: '🧠' }, { k: 'B', ans: false, e: '🦠' }, { k: 1, ans: false, e: '👧👦' }, { k: 'C', ans: true, e: '📒' }, { k: 4, ans: true, e: '📝' }];
+  var CARDS = [{ k: 2, e: '🧠', c: '#2563eb' }, { k: 1, e: '🧬', c: '#6d28d9' }, { k: 3, e: '🩸', c: '#15803d' }, { k: 4, e: '🩹', c: '#be163a' }];
 
   var state = { screen: 'attract', lang: 'fr', q: 0, answered: false, lastOk: true, res: [], flipped: 0, returnTo: null, litCount: 6, age: 0, carnet: '' };
   var lastActivity = performance.now();
