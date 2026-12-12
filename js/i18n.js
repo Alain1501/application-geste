@@ -139,3 +139,26 @@ ku:{attract:"بۆ یاری کردن دەستت بەرز بکەرەوە",attractS
  endTitle:"پاراستنی تەواو!",endThanks:"سوپاس بۆ یاریکردنت.",endQr:"بە تەلەفۆنەکەت سکان بکە بۆ پڕکردنەوەی ڕەزامەندیی دایک و باوک.",endTeam:"پرسیارت هەیە؟ لەگەڵ تیمەکە قسە بکە.",endCarnet:"لە ڕۆژی ڤاکسینەکە دەفتەری تەندروستی لەبیر نەکەیت.",restart:"دەستپێکردنەوە",addr:"ناونیشان",phone:"تەلەفۆن",email:"ئیمەیل"}
 };
 window.STR.mo = window.STR.ro;
+
+/* Étape bouclier anti-virus */
+(function(){
+var S={
+fr:["Écartez les virus avec vos mains","Bien joué ! Le vaccin est un bouclier contre le HPV.","Passer"],
+en:["Swat the viruses away with your hands","Well done! The vaccine is a shield against HPV.","Skip"],
+ar:["أبعِد الفيروسات بيديك","أحسنت! اللقاح درع ضد فيروس الورم الحليمي البشري.","تخطَّ"],
+tr:["Virüsleri elinizle uzaklaştırın","Aferin! Aşı, HPV’ye karşı bir kalkandır.","Geç"],
+ps:["ویروسونه په خپلو لاسونو لرې کړئ","ښه! واکسین د HPV پر وړاندې ډال دی.","تېر"],
+prs:["ویروس‌ها را با دست‌هایتان دور کنید","آفرین! واکسین سپری در برابر HPV است.","رد کردن"],
+ka:["მოიცილეთ ვირუსები ხელებით","ყოჩაღ! ვაქცინა HPV-ს წინააღმდეგ ფარია.","გამოტოვება"],
+es:["Aparte los virus con las manos","¡Bien hecho! La vacuna es un escudo contra el VPH.","Saltar"],
+ro:["Îndepărtați virusurile cu mâinile","Bravo! Vaccinul este un scut împotriva HPV.","Sari peste"],
+uk:["Відштовхуйте віруси руками","Чудово! Вакцина — це щит проти ВПЛ.","Пропустити"],
+ru:["Отгоняйте вирусы руками","Отлично! Вакцина — это щит от ВПЧ.","Пропустить"],
+sq:["Largoni viruset me duar","Bravo! Vaksina është një mburojë kundër HPV-së.","Kalo"],
+pt:["Afaste os vírus com as mãos","Muito bem! A vacina é um escudo contra o HPV.","Saltar"],
+zh:["用双手把病毒拨开","做得好！疫苗是抵御 HPV 的盾牌。","跳过"],
+am:["ቫይረሶችን በእጆችዎ ያርቁ","በጣም ጥሩ! ክትባቱ ከ HPV የሚከላከል ጋሻ ነው።","ዝለል"],
+ku:["ڤایرۆسەکان بە دەستەکانت دوور بخەرەوە","ئافەرین! ڤاکسینەکە قەڵغانێکە دژی HPV.","تێپەڕە"]
+};
+for(var l in S){window.STR[l].shieldTitle=S[l][0];window.STR[l].shieldDone=S[l][1];window.STR[l].skip=S[l][2];}
+})();

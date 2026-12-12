@@ -44,9 +44,11 @@
     state.screen = name;
     body.setAttribute('data-screen', name);
     lastActivity = performance.now();
-    $('langChip').hidden = (name === 'attract' || name === 'lang');
+    $('langChip').hidden = (name === 'attract' || name === 'lang' || name === 'shield');
+    sh.on = (name === 'shield');
     startLock();
     if (name === 'lang') renderLangTexts(tickLang());
+    if (name === 'shield') renderShield();
     if (name === 'quiz') renderQuiz();
     if (name === 'age') renderAge();
     if (name === 'end') renderEnd();
@@ -213,8 +215,9 @@
     if (a === 'lang') {
       setLang(el.getAttribute('data-lang'));
       if (state.returnTo) { var r = state.returnTo; state.returnTo = null; show(r); if (r === 'quiz') { /* garde la même question */ } }
-      else { setPetals(1); state.q = 0; show('quiz'); }
+      else { setPetals(1); state.q = 0; show('shield'); }
     } else if (a === 'changeLang') { state.returnTo = state.screen === 'end' ? 'end' : state.screen; show('lang'); }
+    else if (a === 'skip') leaveShield();
     else if (a === 'true') answer(true);
     else if (a === 'false') answer(false);
     else if (a === 'next') nextQuestion();
@@ -244,7 +247,7 @@
     requestAnimationFrame(tick);
     if (C.mouseAsHand && ptr.src === 'mouse') ptr.seen = now;
     var active = ptr.has && (now - ptr.seen) < C.handLostMs;
-    cursor.classList.toggle('on', active);
+    cursor.classList.toggle('on', active && state.screen !== 'shield');
     if (active) {
       lastActivity = now;
       if (!handSince) handSince = now;
@@ -288,6 +291,8 @@
 
   document.addEventListener('mousemove', function (e) {
     lastActivity = performance.now();
+    var sr = $('stage').getBoundingClientRect();
+    sh.mouse.x = e.clientX - sr.left; sh.mouse.y = e.clientY - sr.top; sh.mouse.t = performance.now();
     if (C.mouseAsHand) { ptr.x = e.clientX; ptr.y = e.clientY; ptr.has = true; ptr.seen = performance.now(); ptr.src = 'mouse'; }
   });
   document.addEventListener('keydown', function (e) {
@@ -306,6 +311,7 @@
 
   /* ---------- Caméra et détection des mains ---------- */
   var video = $('cam'), cv = $('camCanvas'), cx = cv.getContext('2d');
+  var lastHands = [], lastHandsT = 0;
   var hands = null, sending = false, lastVT = -1, frames = 0, fps = 0, nHands = 0, stream = null;
 
   function setMsg(m) { $('camMsg').textContent = m || ''; }
@@ -322,6 +328,7 @@
     cx.clearRect(0, 0, cv.width, cv.height);
     var hs = res.multiHandLandmarks || [];
     nHands = hs.length;
+    lastHands = hs; lastHandsT = performance.now();
     if (!hs.length) return;
     var best = null, bs = 0;
     hs.forEach(function (lm) {
@@ -399,6 +406,114 @@
     if (!staff.hidden) $('stStatus').textContent = 'Détection ' + fps + ' images par seconde. Mains vues ' + nHands + '. Écran ' + state.screen + '.';
   }, 1000);
 
+
+  /* ---------- Bouclier anti-virus ---------- */
+  var SHIELD_COLORS = ['#2563eb', '#16a34a', '#6d28d9', '#ffd800', '#f1861b', '#be163a'];
+  var sh = { on: false, t0: 0, last: 0, spawn: 0, bubbles: [], fx: [], pops: 0, litAt: [0, 0, 0, 0, 0, 0], doneAt: 0, W: 0, H: 0, dpr: 1, mouse: { x: -999, y: -999, t: 0 }, test: null };
+  var shCanvas = $('shieldCanvas'), shCtx = shCanvas.getContext('2d'), shVideo = $('shieldVideo');
+
+  function renderShield() {
+    $('shieldTitle').textContent = T('shieldTitle');
+    $('shieldDone').textContent = T('shieldDone'); $('shieldDone').hidden = true; $('shieldTitle').hidden = false;
+    $('lblSkip').textContent = T('skip');
+    var st = $('stage');
+    sh.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    sh.W = st.clientWidth; sh.H = st.clientHeight;
+    shCanvas.width = Math.round(sh.W * sh.dpr); shCanvas.height = Math.round(sh.H * sh.dpr);
+    sh.bubbles = []; sh.fx = []; sh.pops = 0; sh.litAt = [0, 0, 0, 0, 0, 0]; sh.doneAt = 0; sh.spawn = 0;
+    sh.t0 = sh.last = performance.now();
+    if (stream && shVideo.srcObject !== stream) shVideo.srcObject = stream;
+    try { var pr = shVideo.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    requestAnimationFrame(shieldLoop);
+  }
+  function leaveShield() { sh.on = false; state.q = 0; show('quiz'); }
+
+  function handPoints(now) {
+    if (sh.test) return sh.test;
+    var pts = [];
+    if (lastHands.length && now - lastHandsT < 350) {
+      var vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+      var sc = Math.max(sh.W / vw, sh.H / vh), dw = vw * sc, dh = vh * sc, ox = (sh.W - dw) / 2, oy = (sh.H - dh) / 2;
+      lastHands.forEach(function (lm) {
+        [0, 4, 5, 8, 9, 12, 13, 16, 17, 20].forEach(function (i) { pts.push({ x: (1 - lm[i].x) * dw + ox, y: lm[i].y * dh + oy }); });
+      });
+    }
+    if (now - sh.mouse.t < 2000) pts.push({ x: sh.mouse.x, y: sh.mouse.y });
+    return pts;
+  }
+
+  function drawVirus(c, b) {
+    c.save(); c.translate(b.x, b.y); c.rotate(b.rot);
+    c.strokeStyle = '#6d28d9'; c.fillStyle = '#6d28d9'; c.lineWidth = Math.max(2, b.r * 0.09);
+    for (var i = 0; i < 12; i++) {
+      var a = i * Math.PI / 6, cs = Math.cos(a), sn = Math.sin(a);
+      c.beginPath(); c.moveTo(cs * b.r, sn * b.r); c.lineTo(cs * (b.r * 1.28), sn * (b.r * 1.28)); c.stroke();
+      c.beginPath(); c.arc(cs * (b.r * 1.34), sn * (b.r * 1.34), b.r * 0.1, 0, 6.3); c.fill();
+    }
+    c.beginPath(); c.arc(0, 0, b.r, 0, 6.3); c.fill();
+    c.fillStyle = '#a78bfa';
+    c.beginPath(); c.arc(-b.r * 0.3, -b.r * 0.25, b.r * 0.16, 0, 6.3); c.fill();
+    c.beginPath(); c.arc(b.r * 0.25, b.r * 0.2, b.r * 0.11, 0, 6.3); c.fill();
+    c.restore();
+  }
+
+  function shieldLoop(now) {
+    if (!sh.on || state.screen !== 'shield') return;
+    requestAnimationFrame(shieldLoop);
+    var dt = Math.min(0.05, (now - sh.last) / 1000); sh.last = now;
+    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    var W = sh.W, H = sh.H, cx = W / 2, cy = H * 0.57, R = Math.min(W, H) * 0.33;
+    var done = sh.pops >= 6;
+
+    /* apparition des virus */
+    sh.spawn -= dt;
+    if (sh.spawn <= 0 && sh.bubbles.length < 14 && (!done || now - sh.doneAt < 2600)) {
+      sh.spawn = 0.62;
+      var r = rem * (1.7 + Math.random() * 0.8);
+      sh.bubbles.push({ x: W * (0.12 + Math.random() * 0.76), y: -r * 1.6, vx: (Math.random() - 0.5) * rem * 2.5, vy: rem * (6 + Math.random() * 5), r: r, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 1.2 });
+    }
+    var pts = handPoints(now), hitR = rem * 1.7;
+    for (var i = sh.bubbles.length - 1; i >= 0; i--) {
+      var b = sh.bubbles[i];
+      b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vr * dt;
+      var popped = false, batted = false;
+      for (var k = 0; k < pts.length; k++) {
+        if (Math.hypot(pts[k].x - b.x, pts[k].y - b.y) < b.r + hitR) { popped = true; batted = true; break; }
+      }
+      if (!popped && done && Math.hypot(b.x - cx, b.y - cy) < R + b.r * 0.6 && Math.hypot(b.x - cx, b.y - cy) > R - b.r * 1.5) popped = true;
+      if (popped) {
+        sh.fx.push({ x: b.x, y: b.y, r: b.r, t: now });
+        sh.bubbles.splice(i, 1);
+        if (batted && sh.pops < 6) {
+          sh.litAt[sh.pops] = now; sh.pops++;
+          if (sh.pops === 6) { sh.doneAt = now; $('shieldTitle').hidden = true; $('shieldDone').hidden = false; }
+        }
+      } else if (b.y > H + b.r * 2) sh.bubbles.splice(i, 1);
+    }
+
+    /* dessin */
+    var c = shCtx; c.setTransform(sh.dpr, 0, 0, sh.dpr, 0, 0); c.clearRect(0, 0, W, H);
+    for (var j = 0; j < 6; j++) {
+      var lit = j < sh.pops, a0 = -Math.PI / 2 + j * Math.PI / 3 + 0.06, a1 = a0 + Math.PI / 3 - 0.12;
+      var pulse = lit ? Math.max(0, 1 - (now - sh.litAt[j]) / 350) : 0;
+      c.beginPath(); c.arc(cx, cy, R, a0, a1);
+      c.lineCap = 'round';
+      c.lineWidth = rem * (lit ? 0.9 + pulse * 0.6 : 0.55);
+      c.strokeStyle = lit ? SHIELD_COLORS[j] : 'rgba(255,255,255,.85)';
+      c.stroke();
+      if (!lit) { c.lineWidth = rem * 0.18; c.strokeStyle = 'rgba(90,102,117,.55)'; c.stroke(); }
+    }
+    sh.bubbles.forEach(function (b) { drawVirus(c, b); });
+    for (var f = sh.fx.length - 1; f >= 0; f--) {
+      var e = sh.fx[f], p = (now - e.t) / 450;
+      if (p >= 1) { sh.fx.splice(f, 1); continue; }
+      c.beginPath(); c.arc(e.x, e.y, e.r * (1 + p * 1.4), 0, 6.3);
+      c.lineWidth = rem * 0.22 * (1 - p); c.strokeStyle = 'rgba(109,40,217,' + (0.8 * (1 - p)) + ')'; c.stroke();
+    }
+    /* fin de l'étape */
+    if ((done && now - sh.doneAt > 3400) || now - sh.t0 > 32000) leaveShield();
+  }
+
   /* ---------- Démarrage ---------- */
   buildLangGrid();
   setLang('fr');
@@ -416,7 +531,7 @@
 
   /* Accès pour les tests */
   window.__geste = {
-    state: state, show: show, startGame: startGame, act: act,
+    state: state, show: show, startGame: startGame, act: act, sh: sh,
     setPointer: function (x, y) { ptr.x = x; ptr.y = y; ptr.has = true; ptr.seen = performance.now(); ptr.src = 'hand'; }
   };
 })();

@@ -31,6 +31,7 @@ button{font-family:inherit;color:inherit}
 .screen{position:absolute;inset:0;display:none;flex-direction:column;padding:1.6rem 2.5rem}
 body[data-screen="attract"] #s-attract,
 body[data-screen="lang"] #s-lang,
+body[data-screen="shield"] #s-shield,
 body[data-screen="quiz"] #s-quiz,
 body[data-screen="age"] #s-age,
 body[data-screen="end"] #s-end{display:flex;animation:in .35s ease both}
@@ -42,7 +43,8 @@ body[data-screen="end"] #s-end{display:flex;animation:in .35s ease both}
 .fan path{fill:#c3cdda;fill-opacity:.4;stroke:#fff;stroke-width:3;stroke-linejoin:round;transition:fill .6s ease,fill-opacity .6s ease}
 .fan path.on{fill:var(--c);fill-opacity:1}
 body[data-screen="attract"] .fanWrap{left:50%;top:1.2rem;width:19rem;transform:translateX(-50%)}
-body[data-screen="lang"] .fanWrap{display:none}
+body[data-screen="lang"] .fanWrap,
+body[data-screen="shield"] .fanWrap{display:none}
 body[data-screen="quiz"] .fanWrap,
 body[data-screen="age"] .fanWrap,
 body[data-screen="end"] .fanWrap{left:2.5rem;top:50%;width:19rem;transform:translateY(-50%)}
@@ -155,3 +157,13 @@ body[data-screen="end"] .screen{padding-left:25rem}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+/* Bouclier anti-virus */
+#s-shield{padding:0;overflow:hidden;background:#e9eef4}
+#shieldVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);filter:saturate(.75) brightness(1.06)}
+.shieldVeil{position:absolute;inset:0;background:rgba(246,248,250,.30)}
+#shieldCanvas{position:absolute;inset:0;width:100%;height:100%}
+.shieldBar{position:absolute;left:50%;top:1.2rem;transform:translateX(-50%);max-width:82%;text-align:center;background:#fff;border:1px solid var(--line);border-radius:1rem;padding:.8rem 2rem;font-size:2.2rem;font-weight:800;line-height:1.2}
+.shieldBar.shieldDone{font-size:2.1rem;color:var(--ok)}
+.shieldBar[hidden]{display:none}
+.skipBtn{position:absolute;right:2rem;bottom:1.4rem;padding:.6rem 1.6rem;font-size:1.3rem;background:#fff}

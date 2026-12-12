@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f6f8fa">
 <link rel="icon" type="image/png" href="img/EMV.png">
-<link rel="stylesheet" href="css/style.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body data-screen="attract">
 
@@ -62,6 +62,16 @@
     <h2 class="langTitle" id="langTitle">Choisissez votre langue</h2>
     <p class="howto" id="langHowto"></p>
     <div class="langGrid" id="langGrid"></div>
+  </section>
+
+  <!-- 2b. Bouclier anti-virus -->
+  <section class="screen" id="s-shield">
+    <video id="shieldVideo" playsinline muted></video>
+    <div class="shieldVeil"></div>
+    <canvas id="shieldCanvas"></canvas>
+    <div class="shieldBar" id="shieldTitle"></div>
+    <div class="shieldBar shieldDone" id="shieldDone" hidden></div>
+    <button type="button" class="contBtn skipBtn" id="btnSkip" data-dwell data-dwell-ms="2000" data-act="skip"><span id="lblSkip">Passer</span></button>
   </section>
 
   <!-- 3. Vrai ou faux -->
@@ -159,10 +169,10 @@
   <p class="stHelp">Touches. S réglages, F plein écran, Échap accueil, M souris comme main.</p>
 </aside>
 
-<script src="js/config.js?v=1"></script>
-<script src="js/i18n.js?v=1"></script>
+<script src="js/config.js?v=2"></script>
+<script src="js/i18n.js?v=2"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/hands/hands.js"></script>
-<script src="js/app.js?v=1"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>
