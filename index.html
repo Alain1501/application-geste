@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#050a1c">
 <link rel="icon" type="image/png" href="img/EMV.png">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body data-screen="attract">
 
@@ -61,7 +61,8 @@
     <canvas id="shieldCanvas"></canvas>
     <div class="shieldBar" id="shieldTitle"></div>
     <div class="shieldBar shieldDone" id="shieldDone" hidden></div>
-    <button type="button" class="contBtn skipBtn" id="btnSkip" data-dwell data-dwell-ms="2000" data-act="skip"><span id="lblSkip">Passer</span></button>
+    <button type="button" class="contBtn skipBtn" id="btnSkip" data-dwell data-dwell-ms="1600" data-act="skip"><span id="lblSkip">Passer</span></button>
+    <button type="button" class="contBtn big shieldCont" id="btnShieldCont" data-dwell data-dwell-ms="900" data-act="skip" hidden><span id="lblShieldCont">Continuer</span> <b>➜</b></button>
   </section>
 
   <!-- 4. Les 4 cartes -->
@@ -74,7 +75,7 @@
     <div class="cardsRow" id="cardsRow"></div>
     <div class="cardsFoot">
       <div class="doneMsg" id="cardsDone" hidden></div>
-      <button type="button" class="contBtn big" id="btnCardsCont" data-dwell data-act="cardsNext" hidden><span id="lblCardsCont">Continuer</span> <b>➜</b></button>
+      <button type="button" class="contBtn big" id="btnCardsCont" data-dwell data-dwell-ms="900" data-act="cardsNext" hidden><span id="lblCardsCont">Continuer</span> <b>➜</b></button>
     </div>
   </section>
 
@@ -101,7 +102,7 @@
     <div class="feedback" id="feedback" hidden>
       <div class="fbIcon" id="fbIcon"></div>
       <div class="fbText"><strong id="fbVerdict"></strong><span id="fbExplain"></span></div>
-      <button type="button" class="contBtn" id="btnCont" data-dwell data-act="next"><span id="lblCont">Continuer</span> <b>➜</b></button>
+      <button type="button" class="contBtn" id="btnCont" data-dwell data-dwell-ms="900" data-act="next"><span id="lblCont">Continuer</span> <b>➜</b></button>
     </div>
   </section>
 
@@ -123,7 +124,7 @@
         <li><span>📒</span><em id="carnetL2"></em></li>
         <li><span>🩺</span><em id="carnetL3"></em></li>
       </ul>
-      <button type="button" class="contBtn big" id="btnCarnetCont" data-dwell data-act="carnetNext"><span id="lblCarnetCont">Continuer</span> <b>➜</b></button>
+      <button type="button" class="contBtn big" id="btnCarnetCont" data-dwell data-dwell-ms="900" data-act="carnetNext"><span id="lblCarnetCont">Continuer</span> <b>➜</b></button>
     </div>
   </section>
 
@@ -134,7 +135,7 @@
     <div class="ageResult" id="ageResult" hidden>
       <div class="doseDots" id="doseDots"></div>
       <div class="doseText"><strong id="doseCount"></strong><span id="doseExplain"></span></div>
-      <button type="button" class="contBtn big" id="btnAgeCont" data-dwell data-act="finish"><span id="lblAgeCont">Continuer</span> <b>➜</b></button>
+      <button type="button" class="contBtn big" id="btnAgeCont" data-dwell data-dwell-ms="900" data-act="finish"><span id="lblAgeCont">Continuer</span> <b>➜</b></button>
     </div>
   </section>
 
@@ -204,14 +205,14 @@
   <p class="stHelp">Touches. S réglages, F plein écran, Échap accueil, M souris comme main, N son. Le son démarre après un premier clic ou une touche.</p>
 </aside>
 
-<script src="js/config.js?v=6"></script>
-<script src="js/i18n.js?v=6"></script>
-<script src="js/i18n2.js?v=6"></script>
-<script src="js/i18n3.js?v=6"></script>
+<script src="js/config.js?v=7"></script>
+<script src="js/i18n.js?v=7"></script>
+<script src="js/i18n2.js?v=7"></script>
+<script src="js/i18n3.js?v=7"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/hands/hands.js"></script>
-<script src="js/fx.js?v=6"></script>
-<script src="js/sound.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
+<script src="js/fx.js?v=7"></script>
+<script src="js/sound.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
 </body>
 </html>

@@ -35,7 +35,7 @@
     quizTitle: 'quizTitle', carnetQ: 'carnetQ', carnetYes: 'carnetYes', carnetMaybe: 'carnetMaybe', carnetNo: 'carnetNo', carnetOk: 'carnetOk',
     carnetL1: 'carnetL1', carnetL2: 'carnetL2', carnetL3: 'carnetL3', lblCarnetCont: 'cont', lblAgeCont: 'cont', ageTitle: 'ageQ',
     endTitle: 'endTitle', endThanks: 'endThanks', endTeam: 'endTeam', endC1: 'carnetL1', endC2: 'carnetL2', lblRestart: 'restart', qrText: 'endQr',
-    lblSkip: 'skip', shieldTitle: 'shieldTitle', shieldDone: 'shieldDone' };
+    lblSkip: 'skip', lblShieldCont: 'cont', shieldTitle: 'shieldTitle', shieldDone: 'shieldDone' };
   function setTexts() {
     for (var id in TEXT_IDS) { var el = $(id); if (el) el.textContent = T(TEXT_IDS[id]); }
     /* parties dynamiques */
@@ -423,7 +423,7 @@
     requestAnimationFrame(tick);
     if (C.mouseAsHand && ptr.src === 'mouse') ptr.seen = now;
     var active = ptr.has && (now - ptr.seen) < C.handLostMs;
-    cursor.classList.toggle('on', active && state.screen !== 'shield');
+    cursor.classList.toggle('on', active);
     spot.classList.toggle('on', active && state.screen !== 'shield');
     if (active) {
       lastActivity = now;
@@ -436,7 +436,7 @@
       cursor.style.transform = 'translate3d(' + disp.x.toFixed(1) + 'px,' + disp.y.toFixed(1) + 'px,0)';
       spot.style.transform = 'translate3d(' + disp.x.toFixed(1) + 'px,' + disp.y.toFixed(1) + 'px,0)';
       rootStyle.setProperty('--px', (disp.x / window.innerWidth - 0.5).toFixed(3)); rootStyle.setProperty('--py', (disp.y / window.innerHeight - 0.5).toFixed(3));
-      if (state.screen !== 'shield') FX.trail(disp.x, disp.y);
+      FX.trail(disp.x, disp.y);
     } else { handSince = 0; clearDwell(); dwell.locked = null; }
     lastT = now; wasActive = active;
 
@@ -603,7 +603,7 @@
   var EMO_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
   function renderShield() {
-    $('shieldDone').hidden = true; $('shieldTitle').hidden = false;
+    $('shieldDone').hidden = true; $('shieldTitle').hidden = false; $('btnShieldCont').hidden = true;
     var st = $('stage');
     sh.dpr = Math.min(window.devicePixelRatio || 1, 2);
     sh.W = st.clientWidth; sh.H = st.clientHeight;
@@ -640,7 +640,7 @@
     var sr = $('stage').getBoundingClientRect();
 
     sh.spawn -= dt;
-    if (sh.spawn <= 0 && sh.bubbles.length < 14 && (!done || now - sh.doneAt < 2600)) {
+    if (sh.spawn <= 0 && sh.bubbles.length < 14) {
       sh.spawn = 0.62;
       var r = rem * (1.9 + Math.random() * 0.9);
       sh.bubbles.push({ x: W * (0.12 + Math.random() * 0.76), y: -r * 1.6, vx: (Math.random() - 0.5) * rem * 2.5, vy: rem * (6 + Math.random() * 5), r: r, rot: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 1.4, ph: Math.random() * 6 });
@@ -663,7 +663,7 @@
           sh.litAt[sh.pops] = now; sh.pops++; Snd.pop(sh.pops);
           FX.ring(b.x + sr.left, b.y + sr.top, COLS[litIdx]);
           if (sh.pops === 6) {
-            sh.doneAt = now; Snd.shield(); $('shieldTitle').hidden = true; $('shieldDone').hidden = false;
+            sh.doneAt = now; Snd.shield(); $('shieldTitle').hidden = true; $('shieldDone').hidden = false; $('btnShieldCont').hidden = false; startLock();
             FX.confetti(cx + sr.left, cy + sr.top, 100, 1.6); FX.emojis(cx + sr.left, cy + sr.top, ['🛡️', '⭐', '✨', '💙'], 12);
           }
         }
@@ -705,7 +705,7 @@
       c.beginPath(); c.arc(e.x, e.y, e.r * (1 + p * 1.4), 0, 6.3);
       c.lineWidth = rem * 0.22 * (1 - p); c.strokeStyle = 'rgba(109,40,217,' + (0.8 * (1 - p)) + ')'; c.stroke();
     }
-    if ((done && now - sh.doneAt > 3400) || now - sh.t0 > 32000) leaveShield();
+    if ((done && now - sh.doneAt > 9000) || now - sh.t0 > 45000) leaveShield();
   }
 
   /* ---------- Démarrage ---------- */
