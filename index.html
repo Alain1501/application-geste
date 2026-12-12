@@ -5,11 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jeu interactif HPV – Équipe mobile de vaccination Sud 77</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#f6f8fa">
+<meta name="theme-color" content="#eef3ff">
 <link rel="icon" type="image/png" href="img/EMV.png">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body data-screen="attract">
+
+<!-- Fond animé -->
+<div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><div class="floaters" id="floaters"></div></div>
 
 <header class="top" id="top">
   <div class="logos" id="logos">
@@ -20,6 +23,7 @@
     <img src="img/CHMELUN.png" alt="Groupe Hospitalier de Melun">
     <img src="img/EMV.png" alt="Équipe Mobile de Vaccination">
   </div>
+  <svg class="fan miniFan" id="miniFan" viewBox="0 0 420 350" aria-hidden="true"><g transform="translate(210 300)" id="fanG"></g></svg>
   <button type="button" class="langChip" id="langChip" data-dwell data-act="changeLang" hidden>
     <img id="langChipFlag" src="flags/fr.png" alt=""><span id="langChipName">Français</span>
   </button>
@@ -27,34 +31,18 @@
 
 <main class="stage" id="stage">
 
-  <!-- Éventail de progression, commun à tous les écrans -->
-  <div class="fanWrap" id="fanWrap" aria-hidden="true">
-    <svg class="fan" viewBox="0 0 420 350">
-      <g transform="translate(210 300)">
-        <path id="petal0" data-c="#2563eb" d="M0 0 C-150 -40 -170 -170 -95 -210 C-40 -170 -20 -80 0 0Z"/>
-        <path id="petal1" data-c="#16a34a" transform="rotate(-10)" d="M0 0 C-80 -90 -70 -240 0 -270 C60 -220 40 -90 0 0Z"/>
-        <path id="petal2" data-c="#6d28d9" transform="rotate(9)" d="M0 0 C-80 -90 -70 -240 0 -270 C60 -220 40 -90 0 0Z"/>
-        <path id="petal3" data-c="#ffd800" d="M0 0 C-10 -120 60 -250 140 -240 C160 -170 90 -70 0 0Z"/>
-        <path id="petal4" data-c="#f1861b" d="M0 0 C50 -90 170 -160 225 -110 C215 -40 110 -10 0 0Z"/>
-        <path id="petal5" data-c="#be163a" d="M0 -20 C80 -60 190 -50 200 10 C160 50 70 30 0 -20Z"/>
-      </g>
-    </svg>
-  </div>
-
   <!-- 1. Accroche -->
   <section class="screen" id="s-attract">
-    <svg class="handIcon" viewBox="0 0 120 140" aria-hidden="true">
-      <g fill="#fff" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-        <rect x="30" y="16" width="15" height="70" rx="7.5"/>
-        <rect x="48" y="6" width="15" height="80" rx="7.5"/>
-        <rect x="66" y="12" width="15" height="74" rx="7.5"/>
-        <rect x="84" y="28" width="15" height="58" rx="7.5"/>
-        <rect x="8" y="62" width="15" height="52" rx="7.5" transform="rotate(-30 15 88)"/>
-        <rect x="26" y="66" width="76" height="62" rx="28"/>
-      </g>
-    </svg>
-    <h1 id="attractTitle" class="attractTitle">Levez la main pour jouer</h1>
-    <p id="attractSub" class="attractSub">Un jeu d’une minute sur le vaccin contre le HPV</p>
+    <div class="attractHead">
+      <h1 id="attractTitle" class="attractTitle">Levez la main pour jouer</h1>
+      <p id="attractSub" class="attractSub">Un jeu d’une minute sur le vaccin contre le HPV</p>
+    </div>
+    <div class="mirrorRing" aria-hidden="true"><i class="ripple r1"></i><i class="ripple r2"></i><i class="ripple r3"></i><div class="conic"></div></div>
+    <span class="orbit o1" aria-hidden="true">💉</span>
+    <span class="orbit o2" aria-hidden="true">🛡️</span>
+    <span class="orbit o3" aria-hidden="true">🩺</span>
+    <span class="orbit o4" aria-hidden="true">⭐</span>
+    <div class="waveHand" aria-hidden="true">🖐️</div>
   </section>
 
   <!-- 2. Choix de la langue -->
@@ -64,7 +52,7 @@
     <div class="langGrid" id="langGrid"></div>
   </section>
 
-  <!-- 2b. Bouclier anti-virus -->
+  <!-- 3. Bouclier anti-virus -->
   <section class="screen" id="s-shield">
     <video id="shieldVideo" playsinline muted></video>
     <div class="shieldVeil"></div>
@@ -74,48 +62,91 @@
     <button type="button" class="contBtn skipBtn" id="btnSkip" data-dwell data-dwell-ms="2000" data-act="skip"><span id="lblSkip">Passer</span></button>
   </section>
 
-  <!-- 3. Vrai ou faux -->
+  <!-- 4. Les 4 cartes -->
+  <section class="screen" id="s-cards">
+    <div class="cardsHead">
+      <h2 id="cardsTitle"></h2>
+      <p id="cardsHint"></p>
+      <span class="counter" id="cardsCount"></span>
+    </div>
+    <div class="cardsRow" id="cardsRow"></div>
+    <div class="cardsFoot">
+      <div class="doneMsg" id="cardsDone" hidden></div>
+      <button type="button" class="contBtn big" id="btnCardsCont" data-dwell data-act="cardsNext" hidden><span id="lblCardsCont">Continuer</span> <b>➜</b></button>
+    </div>
+  </section>
+
+  <!-- 5. Mythe ou réalité -->
   <section class="screen" id="s-quiz">
     <div class="quizHead">
       <span class="quizTitle" id="quizTitle"></span>
+      <span class="stars" id="stars"></span>
       <span class="quizCount" id="quizCount"></span>
     </div>
-    <div class="statement" id="statement"></div>
+    <div class="statementCard" id="statementCard">
+      <div class="qEmoji" id="qEmoji"></div>
+      <div class="statement" id="statement"></div>
+      <div class="react" id="react"></div>
+    </div>
     <div class="answers" id="answers">
       <button type="button" class="ans ansTrue" id="btnTrue" data-dwell data-act="true">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 25 L20 35 L39 13" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span id="lblTrue">Vrai</span>
+        <span class="aEmoji">✅</span><span id="lblTrue">Vrai</span>
       </button>
       <button type="button" class="ans ansFalse" id="btnFalse" data-dwell data-act="false">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 12 L36 36 M36 12 L12 36" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>
-        <span id="lblFalse">Faux</span>
+        <span class="aEmoji">❌</span><span id="lblFalse">Faux</span>
       </button>
     </div>
     <div class="feedback" id="feedback" hidden>
       <div class="fbIcon" id="fbIcon"></div>
       <div class="fbText"><strong id="fbVerdict"></strong><span id="fbExplain"></span></div>
-      <button type="button" class="contBtn" id="btnCont" data-dwell data-act="next"><span id="lblCont">Continuer</span></button>
+      <button type="button" class="contBtn" id="btnCont" data-dwell data-act="next"><span id="lblCont">Continuer</span> <b>➜</b></button>
     </div>
   </section>
 
-  <!-- 4. Âge de l'enfant -->
+  <!-- 6. Carnet de santé -->
+  <section class="screen" id="s-carnet">
+    <div class="carnetTop">
+      <div class="bigBook" id="bigBook">📒</div>
+      <h2 id="carnetQ"></h2>
+    </div>
+    <div class="carnetBtns" id="carnetBtns">
+      <button type="button" class="cBtn cYes" data-dwell data-act="carnet" data-v="yes"><span>😀</span><b id="carnetYes"></b></button>
+      <button type="button" class="cBtn cMaybe" data-dwell data-act="carnet" data-v="maybe"><span>🤷</span><b id="carnetMaybe"></b></button>
+      <button type="button" class="cBtn cNo" data-dwell data-act="carnet" data-v="no"><span>🙈</span><b id="carnetNo"></b></button>
+    </div>
+    <div class="carnetOk" id="carnetOkBox" hidden>
+      <div class="okTitle"><i>✨</i><b id="carnetOk"></b></div>
+      <ul>
+        <li><span>📝</span><em id="carnetL1"></em></li>
+        <li><span>📒</span><em id="carnetL2"></em></li>
+        <li><span>🩺</span><em id="carnetL3"></em></li>
+      </ul>
+      <button type="button" class="contBtn big" id="btnCarnetCont" data-dwell data-act="carnetNext"><span id="lblCarnetCont">Continuer</span> <b>➜</b></button>
+    </div>
+  </section>
+
+  <!-- 7. Âge de l'enfant -->
   <section class="screen" id="s-age">
     <h2 class="ageTitle" id="ageTitle"></h2>
     <div class="ageRow" id="ageRow"></div>
     <div class="ageResult" id="ageResult" hidden>
       <div class="doseDots" id="doseDots"></div>
       <div class="doseText"><strong id="doseCount"></strong><span id="doseExplain"></span></div>
-      <button type="button" class="contBtn" id="btnAgeCont" data-dwell data-act="finish"><span id="lblAgeCont">Continuer</span></button>
+      <button type="button" class="contBtn big" id="btnAgeCont" data-dwell data-act="finish"><span id="lblAgeCont">Continuer</span> <b>➜</b></button>
     </div>
   </section>
 
-  <!-- 5. Fin -->
+  <!-- 8. Fin -->
   <section class="screen" id="s-end">
     <div class="endText">
+      <div class="trophy">🎉</div>
       <h2 id="endTitle"></h2>
       <p class="endThanks" id="endThanks"></p>
       <p class="endTeam" id="endTeam"></p>
-      <p class="endCarnet" id="endCarnet"></p>
+      <div class="chips">
+        <span><i>📝</i><em id="endC1"></em></span>
+        <span><i>📒</i><em id="endC2"></em></span>
+      </div>
       <button type="button" class="contBtn restart" id="btnRestart" data-dwell data-dwell-ms="2600" data-act="restart"><span id="lblRestart">Recommencer</span></button>
     </div>
     <div class="qrCard">
@@ -137,6 +168,8 @@
   <canvas id="camCanvas" width="640" height="480"></canvas>
   <div class="camMsg" id="camMsg">Démarrage de la caméra…</div>
 </div>
+
+<canvas class="fx" id="fx"></canvas>
 
 <!-- Curseur main -->
 <div class="cursor" id="cursor" aria-hidden="true">
@@ -169,10 +202,12 @@
   <p class="stHelp">Touches. S réglages, F plein écran, Échap accueil, M souris comme main.</p>
 </aside>
 
-<script src="js/config.js?v=2"></script>
-<script src="js/i18n.js?v=2"></script>
+<script src="js/config.js?v=3"></script>
+<script src="js/i18n.js?v=3"></script>
+<script src="js/i18n2.js?v=3"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/hands/hands.js"></script>
-<script src="js/app.js?v=2"></script>
+<script src="js/fx.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>

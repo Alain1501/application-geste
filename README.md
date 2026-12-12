@@ -18,3 +18,7 @@ Accueil, choix de la langue (17 langues), 4 questions vrai ou faux, âge de l'en
 ## Réglages
 `js/config.js` pour les valeurs par défaut (adresse du formulaire, durées). `js/i18n.js` pour les textes.
 La page ne fonctionne pas ouverte directement depuis le disque, elle doit être servie par une adresse web (https).
+
+## Version 3 (design animé)
+Parcours : accueil avec miroir caméra, langue, bouclier anti-virus, 4 cartes vaccins à retourner (HPV, méningite ACWY, hépatite B, tétanos), vrai ou faux avec étoiles, question sur le carnet de santé (réponse rassurante quelle que soit la réponse), âge et nombre de doses, fin avec QR code.
+Les textes des cartes et du carnet sont dans `js/i18n2.js`. Les effets (confettis, éclats) sont dans `js/fx.js`.

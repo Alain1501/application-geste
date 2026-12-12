@@ -16,9 +16,11 @@
   function $(id) { return document.getElementById(id); }
   var body = document.body;
   var ALL_LANGS = window.LANG_ORDER_MAIN.concat(window.LANG_ORDER_MORE);
-  var QUIZ = [{ k: 1, ans: false }, { k: 2, ans: true }, { k: 3, ans: false }, { k: 4, ans: true }];
+  var COLS = ['#2563eb', '#16a34a', '#6d28d9', '#ffd800', '#f1861b', '#be163a'];
+  var QUIZ = [{ k: 1, ans: false, e: '👧👦' }, { k: 2, ans: true, e: '🧬' }, { k: 3, ans: false, e: '👶' }, { k: 4, ans: true, e: '📝' }];
+  var CARDS = [{ k: 1, e: '🧬', c: '#6d28d9' }, { k: 2, e: '🧠', c: '#2563eb' }, { k: 3, e: '🩸', c: '#15803d' }, { k: 4, e: '🩹', c: '#be163a' }];
 
-  var state = { screen: 'attract', lang: 'fr', q: 0, answered: false, returnTo: null, ageDone: false, litCount: 6 };
+  var state = { screen: 'attract', lang: 'fr', q: 0, answered: false, lastOk: true, res: [], flipped: 0, returnTo: null, litCount: 6, age: 0, carnet: '' };
   var lastActivity = performance.now();
   var feedbackTimer = null;
   var lock = { x: 0, y: 0, t0: 0, active: false };
@@ -29,17 +31,66 @@
     return s[k] !== undefined ? s[k] : window.STR.fr[k];
   }
   function isRtl(l) { return window.LANG_RTL.indexOf(l) > -1; }
-
-  /* ---------- Éventail ---------- */
-  var petals = [];
-  for (var i = 0; i < 6; i++) { var p = $('petal' + i); p.style.setProperty('--c', p.getAttribute('data-c')); petals.push(p); }
-  function setPetals(n) {
-    state.litCount = n;
-    petals.forEach(function (p, i) { p.classList.toggle('on', i < n); });
+  var TEXT_IDS = { cardsTitle: 'cardsTitle', cardsHint: 'cardsHint', cardsDone: 'cardsDone', lblCardsCont: 'cont', lblCont: 'cont', lblTrue: 't', lblFalse: 'f',
+    quizTitle: 'quizTitle', carnetQ: 'carnetQ', carnetYes: 'carnetYes', carnetMaybe: 'carnetMaybe', carnetNo: 'carnetNo', carnetOk: 'carnetOk',
+    carnetL1: 'carnetL1', carnetL2: 'carnetL2', carnetL3: 'carnetL3', lblCarnetCont: 'cont', lblAgeCont: 'cont', ageTitle: 'ageQ',
+    endTitle: 'endTitle', endThanks: 'endThanks', endTeam: 'endTeam', endC1: 'carnetL1', endC2: 'carnetL2', lblRestart: 'restart', qrText: 'endQr',
+    lblSkip: 'skip', shieldTitle: 'shieldTitle', shieldDone: 'shieldDone' };
+  function setTexts() {
+    for (var id in TEXT_IDS) { var el = $(id); if (el) el.textContent = T(TEXT_IDS[id]); }
+    /* parties dynamiques */
+    var dir = isRtl(state.lang) ? 'rtl' : 'ltr';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (el) { el.textContent = T(el.getAttribute('data-t')); });
+    Array.prototype.forEach.call(document.querySelectorAll('.face'), function (el) { el.setAttribute('dir', dir); });
+    if (state.screen === 'quiz') textsQuiz();
+    if (state.screen === 'age') { Array.prototype.forEach.call(document.querySelectorAll('.ageTile small'), function (s) { s.textContent = T('years'); }); if (state.age) textsDose(); }
+    if (state.screen === 'cards') $('cardsCount').textContent = state.flipped + ' / 4';
   }
 
+  /* ---------- Éventail de progression ---------- */
+  var PET = [
+    ['', 'M0 0 C-150 -40 -170 -170 -95 -210 C-40 -170 -20 -80 0 0Z'],
+    ['rotate(-10)', 'M0 0 C-80 -90 -70 -240 0 -270 C60 -220 40 -90 0 0Z'],
+    ['rotate(9)', 'M0 0 C-80 -90 -70 -240 0 -270 C60 -220 40 -90 0 0Z'],
+    ['', 'M0 0 C-10 -120 60 -250 140 -240 C160 -170 90 -70 0 0Z'],
+    ['', 'M0 0 C50 -90 170 -160 225 -110 C215 -40 110 -10 0 0Z'],
+    ['', 'M0 -20 C80 -60 190 -50 200 10 C160 50 70 30 0 -20Z']
+  ];
+  var petals = [];
+  PET.forEach(function (d, i) {
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', d[1]); if (d[0]) p.setAttribute('transform', d[0]);
+    p.style.setProperty('--c', COLS[i]); p.style.transformOrigin = '0 0'; p.style.transformBox = 'view-box';
+    $('fanG').appendChild(p); petals.push(p);
+  });
+  function setPetals(n) {
+    state.litCount = n;
+    petals.forEach(function (p, i) {
+      var was = p.classList.contains('on'), on = i < n;
+      p.classList.toggle('on', on);
+      if (on && !was) { p.classList.remove('pulse'); void p.getBoundingClientRect(); p.classList.add('pulse'); }
+    });
+    $('miniFan').classList.toggle('lit', n > 0);
+  }
+
+  /* ---------- Fond : emojis flottants ---------- */
+  (function () {
+    var list = ['💉', '🛡️', '🩺', '⭐', '🧬', '🌈', '💙', '✨', '🩹', '😊', '🧑‍⚕️', '💚'], f = $('floaters');
+    for (var i = 0; i < 14; i++) {
+      var s = document.createElement('span');
+      s.textContent = list[i % list.length];
+      s.style.left = (3 + (i * 7.1) % 94) + '%';
+      s.style.fontSize = (1.6 + (i * 37 % 18) / 10) + 'rem';
+      s.style.animationDuration = (16 + (i * 13 % 14)) + 's';
+      s.style.animationDelay = (-(i * 3.7) % 24) + 's';
+      f.appendChild(s);
+    }
+  })();
+
+  function center(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+
   /* ---------- Écrans ---------- */
-  function show(name) {
+  function show(name, keep) {
     clearTimeout(feedbackTimer);
     state.screen = name;
     body.setAttribute('data-screen', name);
@@ -47,11 +98,15 @@
     $('langChip').hidden = (name === 'attract' || name === 'lang' || name === 'shield');
     sh.on = (name === 'shield');
     startLock();
+    if (keep) { setTexts(); return; }
     if (name === 'lang') renderLangTexts(tickLang());
     if (name === 'shield') renderShield();
+    if (name === 'cards') renderCards();
     if (name === 'quiz') renderQuiz();
+    if (name === 'carnet') renderCarnet();
     if (name === 'age') renderAge();
     if (name === 'end') renderEnd();
+    setTexts();
   }
 
   function startLock() {
@@ -67,18 +122,20 @@
     $('langChipFlag').src = 'flags/' + window.LANG_FLAG[l] + '.png';
     $('langChipName').textContent = window.LANG_LABEL[l];
     $('unitName').textContent = window.UNIT_NAME[l] || window.UNIT_NAME.fr;
+    setTexts();
   }
 
   function startGame() {
     setPetals(0);
-    state.q = 0; state.answered = false; state.returnTo = null; state.ageDone = false;
+    state.q = 0; state.answered = false; state.returnTo = null; state.age = 0; state.carnet = ''; state.res = []; state.flipped = 0;
+    var c = center($('preview')); FX.burst(c.x, c.y, { count: 40, power: 1.4 }); FX.ring(c.x, c.y, '#6d28d9');
     show('lang');
   }
 
   function resetAll() {
     setLang('fr');
     setPetals(6);
-    state.q = 0; state.answered = false; state.returnTo = null; state.ageDone = false;
+    state.q = 0; state.answered = false; state.returnTo = null; state.age = 0; state.carnet = ''; state.res = []; state.flipped = 0;
     show('attract');
   }
 
@@ -112,7 +169,9 @@
     ALL_LANGS.forEach(function (l, i) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'tile' + (i === 12 ? ' row3first' : '');
+      b.className = 'tile' + (i === 12 ? ' row3first' : '') + (window.LANG_LABEL[l].length > 9 ? ' long' : '');
+      b.style.setProperty('--a', COLS[i % 6] === '#ffd800' ? '#e6b800' : COLS[i % 6]);
+      b.style.setProperty('--i', i);
       b.setAttribute('data-dwell', ''); b.setAttribute('data-act', 'lang'); b.setAttribute('data-lang', l);
       b.setAttribute('lang', l);
       var img = document.createElement('img'); img.src = 'flags/' + window.LANG_FLAG[l] + '.png'; img.alt = '';
@@ -122,49 +181,124 @@
     });
   }
 
-  /* ---------- Vrai ou faux ---------- */
+  /* ---------- Les 4 cartes ---------- */
+  function renderCards() {
+    state.flipped = 0;
+    var row = $('cardsRow'); row.innerHTML = '';
+    CARDS.forEach(function (c, i) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'card';
+      b.setAttribute('data-dwell', ''); b.setAttribute('data-act', 'flip');
+      b.style.setProperty('--a', c.c); b.style.setProperty('--i', i);
+      b.innerHTML = '<div class="face front"><span class="bigE">' + c.e + '</span><span class="fname" data-t="c' + c.k + 't"></span><span class="tapHint">👆</span><span class="prog"></span></div>' +
+        '<div class="face back"><span class="sE">' + c.e + '</span><h3 data-t="c' + c.k + 't"></h3><p data-t="c' + c.k + 'a"></p><p class="who" data-t="c' + c.k + 'b"></p></div>';
+      row.appendChild(b);
+    });
+    $('cardsCount').textContent = '0 / 4';
+    $('cardsDone').hidden = true; $('btnCardsCont').hidden = true;
+  }
+  function flip(el) {
+    if (el.classList.contains('flipped')) return;
+    el.classList.add('flipped'); el.removeAttribute('data-dwell'); el.classList.remove('aim'); el.style.removeProperty('--p');
+    state.flipped++;
+    $('cardsCount').textContent = state.flipped + ' / 4';
+    var c = center(el), col = el.style.getPropertyValue('--a');
+    FX.burst(c.x, c.y, { count: 26, colors: [col, '#ffd800', '#fff'], power: 1.1 });
+    setTimeout(function () { FX.ring(c.x, c.y, col); }, 300);
+    if (state.flipped === 4) {
+      setTimeout(function () {
+        $('cardsDone').hidden = false; $('btnCardsCont').hidden = false;
+        var r = $('cardsRow').getBoundingClientRect();
+        FX.confetti(r.left + r.width / 2, r.top + r.height * 0.9, 90, 1.3);
+        FX.emojis(r.left + r.width / 2, r.top + r.height * 0.8, ['⭐', '🎉', '🛡️', '💙'], 10);
+        startLock();
+        clearTimeout(feedbackTimer);
+        feedbackTimer = setTimeout(function () { toQuiz(); }, 20000);
+      }, 900);
+    } else startLock();
+  }
+  function toQuiz() { setPetals(3); state.q = 0; state.res = []; show('quiz'); }
+
+  /* ---------- Mythe ou réalité ---------- */
   function renderQuiz() {
-    var q = QUIZ[state.q];
+    var q = QUIZ[state.q], card = $('statementCard');
     state.answered = false;
-    $('quizTitle').textContent = T('quizTitle');
-    $('quizCount').textContent = (state.q + 1) + ' / ' + QUIZ.length;
-    $('statement').textContent = T('q' + q.k);
-    $('lblTrue').textContent = T('t'); $('lblFalse').textContent = T('f');
-    $('lblCont').textContent = T('cont');
-    var a = $('answers'); a.classList.remove('done');
+    card.classList.remove('ok', 'ko'); card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
+    $('qEmoji').textContent = q.e;
+    var st = $('stars'); st.innerHTML = '';
+    for (var i = 0; i < QUIZ.length; i++) { var s = document.createElement('span'); s.textContent = '⭐'; if (state.res[i]) s.className = 'on'; st.appendChild(s); }
+    $('answers').classList.remove('done');
     $('btnTrue').classList.remove('correct'); $('btnFalse').classList.remove('correct');
     $('feedback').hidden = true;
+    $('react').classList.remove('show');
+  }
+  function textsQuiz() {
+    var q = QUIZ[state.q];
+    $('quizCount').textContent = (state.q + 1) + ' / ' + QUIZ.length;
+    $('statement').textContent = T('q' + q.k);
+    if (state.answered) { $('fbVerdict').textContent = T(state.lastOk ? 'good' : 'bad'); $('fbExplain').textContent = T('a' + q.k); }
   }
   function answer(val) {
     if (state.answered) return;
     state.answered = true;
     var q = QUIZ[state.q], ok = (val === q.ans);
+    state.lastOk = ok; state.res[state.q] = ok;
     $('answers').classList.add('done');
     (q.ans ? $('btnTrue') : $('btnFalse')).classList.add('correct');
-    var ic = $('fbIcon'); ic.className = 'fbIcon ' + (ok ? 'good' : 'bad'); ic.textContent = ok ? '✓' : '!';
+    var ic = $('fbIcon'); ic.className = 'fbIcon ' + (ok ? 'good' : 'bad'); ic.textContent = ok ? '🎉' : '💡';
     $('fbVerdict').textContent = T(ok ? 'good' : 'bad');
     $('fbExplain').textContent = T('a' + q.k);
     $('feedback').hidden = false;
-    setPetals(Math.max(state.litCount, state.q + 2));
+    var card = $('statementCard'), c = center(card);
+    card.classList.remove('ok', 'ko'); void card.offsetWidth; card.classList.add(ok ? 'ok' : 'ko');
+    var rc = $('react'); rc.textContent = ok ? '🎉' : '🤔'; rc.classList.remove('show'); void rc.offsetWidth; rc.classList.add('show');
+    var starEl = $('stars').children[state.q];
+    if (ok) {
+      FX.confetti(c.x, c.y, 80, 1.4); FX.emojis(c.x, c.y, ['⭐', '🎉', '👏', '💙'], 8);
+      if (starEl) { starEl.classList.add('on'); var sc = center(starEl); FX.burst(sc.x, sc.y, { count: 20, colors: ['#ffd800', '#f1861b'] }); }
+    } else {
+      FX.emojis(c.x, c.y, ['💡', '📘', '✨'], 6);
+    }
     startLock();
     clearTimeout(feedbackTimer);
     feedbackTimer = setTimeout(nextQuestion, C.feedbackAutoMs);
   }
   function nextQuestion() {
     clearTimeout(feedbackTimer);
-    if (state.q < QUIZ.length - 1) { state.q++; renderQuiz(); startLock(); }
-    else show('age');
+    if (state.q < QUIZ.length - 1) { state.q++; renderQuiz(); textsQuiz(); startLock(); }
+    else { setPetals(4); show('carnet'); }
+  }
+
+  /* ---------- Carnet de santé ---------- */
+  function renderCarnet() {
+    state.carnet = '';
+    $('s-carnet').classList.remove('picked');
+    $('carnetOkBox').hidden = true;
+    $('carnetBtns').hidden = false;
+  }
+  function pickCarnet(el) {
+    state.carnet = el.getAttribute('data-v');
+    var c = center(el);
+    FX.burst(c.x, c.y, { count: 30 });
+    $('s-carnet').classList.add('picked');
+    $('carnetOkBox').hidden = false;
+    setPetals(5);
+    var r = $('carnetOkBox').getBoundingClientRect();
+    setTimeout(function () { FX.confetti(window.innerWidth / 2, r.top + 40, 60, 1.6); FX.emojis(window.innerWidth / 2, r.top + 60, ['💙', '✨', '📒', '🩺'], 8); }, 250);
+    startLock();
+    clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(function () { show('age'); }, C.feedbackAutoMs + 8000);
   }
 
   /* ---------- Âge ---------- */
   var AGES = [11, 12, 13, 14, 15];
   function renderAge() {
-    $('ageTitle').textContent = T('ageQ');
-    $('lblAgeCont').textContent = T('cont');
+    state.age = 0;
     var row = $('ageRow'); row.innerHTML = ''; row.classList.remove('done');
-    AGES.forEach(function (a) {
+    AGES.forEach(function (a, i) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'ageTile';
+      b.style.setProperty('--a', COLS[i] === '#ffd800' ? '#e6b800' : COLS[i]); b.style.setProperty('--i', i);
       b.setAttribute('data-dwell', ''); b.setAttribute('data-act', 'age'); b.setAttribute('data-age', a);
       b.appendChild(document.createTextNode(a === 15 ? '15+' : String(a)));
       var s = document.createElement('small'); s.textContent = T('years'); b.appendChild(s);
@@ -172,18 +306,25 @@
     });
     $('ageResult').hidden = true;
   }
-  function chooseAge(a) {
+  function textsDose() {
+    var doses = state.age <= 14 ? 2 : 3;
+    $('doseCount').textContent = T(doses === 2 ? 'doses2' : 'doses3');
+    $('doseExplain').textContent = T(doses === 2 ? 'ageExp2' : 'ageExp3');
+  }
+  function chooseAge(a, el) {
+    state.age = a;
     var doses = a <= 14 ? 2 : 3;
     Array.prototype.forEach.call($('ageRow').children, function (b) {
       b.classList.toggle('sel', parseInt(b.getAttribute('data-age'), 10) === a);
     });
     $('ageRow').classList.add('done');
     var dots = $('doseDots'); dots.innerHTML = '';
-    for (var i = 0; i < doses; i++) dots.appendChild(document.createElement('i'));
-    $('doseCount').textContent = T(doses === 2 ? 'doses2' : 'doses3');
-    $('doseExplain').textContent = T(doses === 2 ? 'ageExp2' : 'ageExp3');
+    for (var i = 0; i < doses; i++) { var d = document.createElement('i'); d.textContent = '💉'; d.style.setProperty('--i', i); dots.appendChild(d); }
+    textsDose();
     $('ageResult').hidden = false;
     setPetals(6);
+    var c = center(el); FX.burst(c.x, c.y, { count: 30 });
+    setTimeout(function () { var r = dots.getBoundingClientRect(); for (var k = 0; k < doses; k++) (function (k) { setTimeout(function () { FX.burst(r.left + (k + 0.5) * r.width / doses, r.top + r.height / 2, { count: 14, colors: ['#2563eb', '#16a34a', '#ffd800'] }); }, 200 + k * 350); })(k); }, 0);
     startLock();
     clearTimeout(feedbackTimer);
     feedbackTimer = setTimeout(function () { show('end'); }, C.feedbackAutoMs + 4000);
@@ -196,32 +337,35 @@
   }
   function renderEnd() {
     setPetals(6);
-    $('endTitle').textContent = T('endTitle');
-    $('endThanks').textContent = T('endThanks');
-    $('endTeam').textContent = T('endTeam');
-    $('endCarnet').textContent = T('endCarnet');
-    $('lblRestart').textContent = T('restart');
-    $('qrText').textContent = T('endQr');
     var url = formLink();
     try {
       var qr = window.qrcode(0, 'M'); qr.addData(url); qr.make();
       $('qrBox').innerHTML = qr.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
     } catch (e) { $('qrBox').textContent = ''; }
     try { var u = new URL(C.formUrl); $('qrUrl').textContent = u.host; } catch (e) { $('qrUrl').textContent = ''; }
+    var W = window.innerWidth, H = window.innerHeight;
+    FX.confetti(W * 0.2, H * 0.85, 90, 1.2); FX.confetti(W * 0.8, H * 0.85, 90, 1.2);
+    setTimeout(function () { if (state.screen === 'end') FX.rain(80); }, 900);
+    setTimeout(function () { if (state.screen === 'end') { FX.confetti(W * 0.5, H * 0.9, 80, 1.6); FX.emojis(W * 0.5, H * 0.8, ['🎉', '⭐', '💙', '🛡️'], 10); } }, 2600);
   }
 
   /* ---------- Actions ---------- */
   function act(a, el) {
     if (a === 'lang') {
+      var c = center(el); FX.burst(c.x, c.y, { count: 34 }); FX.ring(c.x, c.y, el.style.getPropertyValue('--a'));
       setLang(el.getAttribute('data-lang'));
-      if (state.returnTo) { var r = state.returnTo; state.returnTo = null; show(r); if (r === 'quiz') { /* garde la même question */ } }
+      if (state.returnTo) { var r = state.returnTo; state.returnTo = null; show(r, true); }
       else { setPetals(1); state.q = 0; show('shield'); }
-    } else if (a === 'changeLang') { state.returnTo = state.screen === 'end' ? 'end' : state.screen; show('lang'); }
+    } else if (a === 'changeLang') { state.returnTo = state.screen; show('lang'); }
     else if (a === 'skip') leaveShield();
+    else if (a === 'flip') flip(el);
+    else if (a === 'cardsNext') toQuiz();
     else if (a === 'true') answer(true);
     else if (a === 'false') answer(false);
     else if (a === 'next') nextQuestion();
-    else if (a === 'age') chooseAge(parseInt(el.getAttribute('data-age'), 10));
+    else if (a === 'carnet') pickCarnet(el);
+    else if (a === 'carnetNext') show('age');
+    else if (a === 'age') chooseAge(parseInt(el.getAttribute('data-age'), 10), el);
     else if (a === 'finish') show('end');
     else if (a === 'restart') resetAll();
   }
@@ -252,6 +396,7 @@
       lastActivity = now;
       if (!handSince) handSince = now;
       cursor.style.transform = 'translate(' + ptr.x + 'px,' + ptr.y + 'px)';
+      if (state.screen !== 'shield') FX.trail(ptr.x, ptr.y);
     } else { handSince = 0; clearDwell(); dwell.locked = null; }
 
     /* accueil : une main présente démarre le jeu */
@@ -408,14 +553,12 @@
 
 
   /* ---------- Bouclier anti-virus ---------- */
-  var SHIELD_COLORS = ['#2563eb', '#16a34a', '#6d28d9', '#ffd800', '#f1861b', '#be163a'];
   var sh = { on: false, t0: 0, last: 0, spawn: 0, bubbles: [], fx: [], pops: 0, litAt: [0, 0, 0, 0, 0, 0], doneAt: 0, W: 0, H: 0, dpr: 1, mouse: { x: -999, y: -999, t: 0 }, test: null };
   var shCanvas = $('shieldCanvas'), shCtx = shCanvas.getContext('2d'), shVideo = $('shieldVideo');
+  var EMO_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
   function renderShield() {
-    $('shieldTitle').textContent = T('shieldTitle');
-    $('shieldDone').textContent = T('shieldDone'); $('shieldDone').hidden = true; $('shieldTitle').hidden = false;
-    $('lblSkip').textContent = T('skip');
+    $('shieldDone').hidden = true; $('shieldTitle').hidden = false;
     var st = $('stage');
     sh.dpr = Math.min(window.devicePixelRatio || 1, 2);
     sh.W = st.clientWidth; sh.H = st.clientHeight;
@@ -426,7 +569,7 @@
     try { var pr = shVideo.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
     requestAnimationFrame(shieldLoop);
   }
-  function leaveShield() { sh.on = false; state.q = 0; show('quiz'); }
+  function leaveShield() { sh.on = false; setPetals(2); state.q = 0; show('cards'); }
 
   function handPoints(now) {
     if (sh.test) return sh.test;
@@ -442,21 +585,6 @@
     return pts;
   }
 
-  function drawVirus(c, b) {
-    c.save(); c.translate(b.x, b.y); c.rotate(b.rot);
-    c.strokeStyle = '#6d28d9'; c.fillStyle = '#6d28d9'; c.lineWidth = Math.max(2, b.r * 0.09);
-    for (var i = 0; i < 12; i++) {
-      var a = i * Math.PI / 6, cs = Math.cos(a), sn = Math.sin(a);
-      c.beginPath(); c.moveTo(cs * b.r, sn * b.r); c.lineTo(cs * (b.r * 1.28), sn * (b.r * 1.28)); c.stroke();
-      c.beginPath(); c.arc(cs * (b.r * 1.34), sn * (b.r * 1.34), b.r * 0.1, 0, 6.3); c.fill();
-    }
-    c.beginPath(); c.arc(0, 0, b.r, 0, 6.3); c.fill();
-    c.fillStyle = '#a78bfa';
-    c.beginPath(); c.arc(-b.r * 0.3, -b.r * 0.25, b.r * 0.16, 0, 6.3); c.fill();
-    c.beginPath(); c.arc(b.r * 0.25, b.r * 0.2, b.r * 0.11, 0, 6.3); c.fill();
-    c.restore();
-  }
-
   function shieldLoop(now) {
     if (!sh.on || state.screen !== 'shield') return;
     requestAnimationFrame(shieldLoop);
@@ -464,18 +592,18 @@
     var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     var W = sh.W, H = sh.H, cx = W / 2, cy = H * 0.57, R = Math.min(W, H) * 0.33;
     var done = sh.pops >= 6;
+    var sr = $('stage').getBoundingClientRect();
 
-    /* apparition des virus */
     sh.spawn -= dt;
     if (sh.spawn <= 0 && sh.bubbles.length < 14 && (!done || now - sh.doneAt < 2600)) {
       sh.spawn = 0.62;
-      var r = rem * (1.7 + Math.random() * 0.8);
-      sh.bubbles.push({ x: W * (0.12 + Math.random() * 0.76), y: -r * 1.6, vx: (Math.random() - 0.5) * rem * 2.5, vy: rem * (6 + Math.random() * 5), r: r, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 1.2 });
+      var r = rem * (1.9 + Math.random() * 0.9);
+      sh.bubbles.push({ x: W * (0.12 + Math.random() * 0.76), y: -r * 1.6, vx: (Math.random() - 0.5) * rem * 2.5, vy: rem * (6 + Math.random() * 5), r: r, rot: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 1.4, ph: Math.random() * 6 });
     }
     var pts = handPoints(now), hitR = rem * 1.7;
     for (var i = sh.bubbles.length - 1; i >= 0; i--) {
       var b = sh.bubbles[i];
-      b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vr * dt;
+      b.x += b.vx * dt + Math.sin(now / 400 + b.ph) * rem * 0.3 * dt * 6; b.y += b.vy * dt; b.rot += b.vr * dt;
       var popped = false, batted = false;
       for (var k = 0; k < pts.length; k++) {
         if (Math.hypot(pts[k].x - b.x, pts[k].y - b.y) < b.r + hitR) { popped = true; batted = true; break; }
@@ -484,37 +612,59 @@
       if (popped) {
         sh.fx.push({ x: b.x, y: b.y, r: b.r, t: now });
         sh.bubbles.splice(i, 1);
+        var litIdx = Math.min(sh.pops, 5);
+        FX.burst(b.x + sr.left, b.y + sr.top, { count: 16, colors: batted && sh.pops < 6 ? [COLS[litIdx], '#fff', '#ffd800'] : ['#6d28d9', '#a78bfa', '#fff'], size: 0.9 });
         if (batted && sh.pops < 6) {
           sh.litAt[sh.pops] = now; sh.pops++;
-          if (sh.pops === 6) { sh.doneAt = now; $('shieldTitle').hidden = true; $('shieldDone').hidden = false; }
+          FX.ring(b.x + sr.left, b.y + sr.top, COLS[litIdx]);
+          if (sh.pops === 6) {
+            sh.doneAt = now; $('shieldTitle').hidden = true; $('shieldDone').hidden = false;
+            FX.confetti(cx + sr.left, cy + sr.top, 100, 1.6); FX.emojis(cx + sr.left, cy + sr.top, ['🛡️', '⭐', '✨', '💙'], 12);
+          }
         }
       } else if (b.y > H + b.r * 2) sh.bubbles.splice(i, 1);
     }
 
-    /* dessin */
     var c = shCtx; c.setTransform(sh.dpr, 0, 0, sh.dpr, 0, 0); c.clearRect(0, 0, W, H);
+    /* halo derrière l'anneau */
+    if (sh.pops) {
+      var g = c.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.25);
+      g.addColorStop(0, 'rgba(255,255,255,' + (0.12 + sh.pops * 0.05) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.25, 0, 6.3); c.fill();
+    }
     for (var j = 0; j < 6; j++) {
       var lit = j < sh.pops, a0 = -Math.PI / 2 + j * Math.PI / 3 + 0.06, a1 = a0 + Math.PI / 3 - 0.12;
-      var pulse = lit ? Math.max(0, 1 - (now - sh.litAt[j]) / 350) : 0;
-      c.beginPath(); c.arc(cx, cy, R, a0, a1);
+      var pulse = lit ? Math.max(0, 1 - (now - sh.litAt[j]) / 450) : 0;
       c.lineCap = 'round';
-      c.lineWidth = rem * (lit ? 0.9 + pulse * 0.6 : 0.55);
-      c.strokeStyle = lit ? SHIELD_COLORS[j] : 'rgba(255,255,255,.85)';
-      c.stroke();
-      if (!lit) { c.lineWidth = rem * 0.18; c.strokeStyle = 'rgba(90,102,117,.55)'; c.stroke(); }
+      c.beginPath(); c.arc(cx, cy, R, a0, a1);
+      if (lit) { c.shadowColor = COLS[j]; c.shadowBlur = rem * (0.9 + pulse * 1.6); }
+      c.lineWidth = rem * (lit ? 1 + pulse * 0.7 : 0.6);
+      c.strokeStyle = lit ? COLS[j] : 'rgba(255,255,255,.9)';
+      c.stroke(); c.shadowBlur = 0;
+      if (!lit) { c.lineWidth = rem * 0.18; c.strokeStyle = 'rgba(90,102,117,.5)'; c.stroke(); }
     }
-    sh.bubbles.forEach(function (b) { drawVirus(c, b); });
+    if (done) {
+      var sp = Math.min(1, (now - sh.doneAt) / 500), sc2 = 1 + Math.sin(sp * 3.14) * 0.25 - (1 - sp) * 0.6;
+      c.save(); c.translate(cx, cy); c.scale(sc2, sc2); c.globalAlpha = sp;
+      c.font = (R * 0.9) + 'px ' + EMO_FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🛡️', 0, 0); c.restore();
+    }
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    sh.bubbles.forEach(function (b) {
+      c.save(); c.translate(b.x, b.y); c.rotate(b.rot);
+      c.shadowColor = 'rgba(80,20,140,.35)'; c.shadowBlur = rem * 0.8; c.shadowOffsetY = rem * 0.3;
+      c.font = (b.r * 2.3) + 'px ' + EMO_FONT; c.fillText('🦠', 0, 0); c.restore();
+    });
     for (var f = sh.fx.length - 1; f >= 0; f--) {
       var e = sh.fx[f], p = (now - e.t) / 450;
       if (p >= 1) { sh.fx.splice(f, 1); continue; }
       c.beginPath(); c.arc(e.x, e.y, e.r * (1 + p * 1.4), 0, 6.3);
       c.lineWidth = rem * 0.22 * (1 - p); c.strokeStyle = 'rgba(109,40,217,' + (0.8 * (1 - p)) + ')'; c.stroke();
     }
-    /* fin de l'étape */
     if ((done && now - sh.doneAt > 3400) || now - sh.t0 > 32000) leaveShield();
   }
 
   /* ---------- Démarrage ---------- */
+  FX.init();
   buildLangGrid();
   setLang('fr');
   setPetals(6);
