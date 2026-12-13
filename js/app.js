@@ -403,7 +403,7 @@
     else if (a === 'restart') resetAll();
   }
   document.addEventListener('click', function (e) {
-    if (state.screen === 'attract' && !e.target.closest('.staff') && !e.target.closest('#btnKids')) { startGame(); return; }
+    if (state.screen === 'attract' && !e.target.closest('.staff') && !e.target.closest('#btnKids') && !e.target.closest('#btnCam') && !e.target.closest('#camPanel')) { startGame(); return; }
     var el = e.target.closest('[data-act]');
     if (el) act(el.getAttribute('data-act'), el);
   });
@@ -571,12 +571,14 @@
   var lastHands = [], lastHandsT = 0;
   var hands = null, sending = false, lastVT = -1, frames = 0, fps = 0, nHands = 0, stream = null;
 
+  function hx(pt) { return C.flip ? pt.x : 1 - pt.x; }
+  var cropCv = document.createElement('canvas'), cropCx = cropCv.getContext('2d'), crop = { x0: 0, y0: 0, w: 1, h: 1 };
   function setMsg(m) { $('camMsg').textContent = m || ''; }
 
   function initHands() {
     if (typeof window.Hands === 'undefined') { setMsg('Bibliothèque de détection introuvable'); return; }
     hands = new window.Hands({ locateFile: function (f) { return 'vendor/hands/' + f; } });
-    hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.4 });
+    hands.setOptions({ maxNumHands: 2, modelComplexity: C.far ? 1 : 0, minDetectionConfidence: C.far ? 0.4 : 0.5, minTrackingConfidence: 0.4 });
     hands.onResults(onResults);
   }
 
@@ -584,6 +586,7 @@
     frames++;
     cx.clearRect(0, 0, cv.width, cv.height);
     var hs = res.multiHandLandmarks || [];
+    if (crop.w < 1) hs.forEach(function (lm) { lm.forEach(function (pt) { pt.x = crop.x0 + pt.x * crop.w; pt.y = crop.y0 + pt.y * crop.h; }); });
     nHands = hs.length;
     lastHands = hs; lastHandsT = performance.now();
     if (!hs.length) return;
@@ -595,9 +598,9 @@
       lm.forEach(function (pt) { cx.beginPath(); cx.arc(pt.x * cv.width, pt.y * cv.height, 3, 0, 6.3); cx.fill(); });
     });
     cx.fillStyle = '#2563eb'; cx.beginPath(); cx.arc(best[8].x * cv.width, best[8].y * cv.height, 8, 0, 6.3); cx.fill();
-    if (bs < 0.04) return;
+    if (bs < 0.025) return;
     var z = C.zone, tip = best[8], now = performance.now();
-    var nx = ((1 - tip.x) - z.x0) / (z.x1 - z.x0), ny = (tip.y - z.y0) / (z.y1 - z.y0);
+    var nx = (hx(tip) - z.x0) / (z.x1 - z.x0), ny = (tip.y - z.y0) / (z.y1 - z.y0);
     nx = Math.max(0, Math.min(1, nx)); ny = Math.max(0, Math.min(1, ny));
     var tx = nx * window.innerWidth, ty = ny * window.innerHeight;
     if (!ptr.has || ptr.src !== 'hand' || now - ptr.seen > C.handLostMs) { ptr.x = tx; ptr.y = ty; }
@@ -610,14 +613,21 @@
     if (!hands || sending || video.readyState < 2 || video.currentTime === lastVT) return;
     var nw = performance.now(); if (nw - (camLoop.t || 0) < 30) return; camLoop.t = nw;
     lastVT = video.currentTime; sending = true;
-    hands.send({ image: video }).then(function () { sending = false; }, function () { sending = false; });
+    var src = video;
+    if (C.far && video.videoWidth) {
+      var vw = video.videoWidth, vh = video.videoHeight, zm = 1.5, cw = vw / zm, ch = vh / zm, x0 = (vw - cw) / 2, y0 = (vh - ch) / 2;
+      cropCv.width = 640; cropCv.height = Math.round(640 * ch / cw);
+      cropCx.drawImage(video, x0, y0, cw, ch, 0, 0, cropCv.width, cropCv.height);
+      crop = { x0: x0 / vw, y0: y0 / vh, w: cw / vw, h: ch / vh }; src = cropCv;
+    } else crop = { x0: 0, y0: 0, w: 1, h: 1 };
+    hands.send({ image: src }).then(function () { sending = false; }, function () { sending = false; });
   }
 
   function startCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setMsg('Caméra indisponible (adresse en https requise)'); return; }
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-    var v = { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' };
-    if (C.cameraId) v.deviceId = { exact: C.cameraId };
+    var v = C.far ? { width: { ideal: 1280 }, height: { ideal: 720 } } : { width: { ideal: 640 }, height: { ideal: 480 } };
+    if (C.cameraId) v.deviceId = { exact: C.cameraId }; else v.facingMode = { ideal: C.facing || 'user' };
     setMsg('Démarrage de la caméra…');
     navigator.mediaDevices.getUserMedia({ audio: false, video: v }).then(function (s) {
       stream = s; video.srcObject = s; return video.play();
@@ -627,6 +637,31 @@
       setMsg(err && err.name === 'NotAllowedError' ? 'Caméra refusée. Autorisez-la dans le navigateur.' : 'Caméra introuvable. Souris et clavier restent utilisables.');
     });
   }
+
+
+  /* ---------- Choix rapide de la caméra (souris uniquement) ---------- */
+  function saveCam() { try { var o = JSON.parse(localStorage.getItem('geste.cfg') || '{}'); o.cameraId = C.cameraId; o.far = C.far; o.flip = C.flip; o.facing = C.facing; localStorage.setItem('geste.cfg', JSON.stringify(o)); } catch (e) {} }
+  function applyFlip() { document.body.classList.toggle('flipcam', !!C.flip); }
+  function fillCamPanel() {
+    populateCams();
+    navigator.mediaDevices.enumerateDevices().then(function (ds) {
+      var sel = $('cpSel'); sel.innerHTML = '<option value="">Automatique</option>';
+      ds.filter(function (d) { return d.kind === 'videoinput'; }).forEach(function (d, i) {
+        var o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || ('Caméra ' + (i + 1)); if (C.cameraId === d.deviceId) o.selected = true; sel.appendChild(o);
+      });
+    }).catch(function () {});
+    $('cpFar').checked = !!C.far; $('cpFlip').checked = !!C.flip;
+  }
+  $('btnCam').addEventListener('click', function (e) { e.stopPropagation(); $('camPanel').hidden = !$('camPanel').hidden; if (!$('camPanel').hidden) fillCamPanel(); });
+  $('camPanel').addEventListener('click', function (e) { e.stopPropagation(); });
+  $('cpClose').addEventListener('click', function () { $('camPanel').hidden = true; });
+  function restartCam(opts) { C.cameraId = opts.id || ''; C.facing = opts.facing || ''; saveCam(); startCamera(); }
+  $('cpSel').addEventListener('change', function () { restartCam({ id: this.value }); });
+  $('cpFront').addEventListener('click', function () { restartCam({ facing: 'user' }); });
+  $('cpBack').addEventListener('click', function () { restartCam({ facing: 'environment' }); });
+  $('cpFar').addEventListener('change', function () { C.far = this.checked; saveCam(); if (hands) hands.setOptions({ modelComplexity: C.far ? 1 : 0, minDetectionConfidence: C.far ? 0.4 : 0.5 }); startCamera(); });
+  $('cpFlip').addEventListener('change', function () { C.flip = this.checked; saveCam(); applyFlip(); });
+  applyFlip();
 
   /* ---------- Panneau équipe ---------- */
   var staff = $('staff');
@@ -655,7 +690,7 @@
     var cam = $('stCam').value, changed = cam && cam !== C.cameraId;
     C.dwellMs = parseInt($('stDwell').value, 10); C.showPreview = $('stPreview').checked; C.formUrl = $('stForm').value.trim();
     if (cam) C.cameraId = cam;
-    try { localStorage.setItem('geste.cfg', JSON.stringify({ dwellMs: C.dwellMs, showPreview: C.showPreview, formUrl: C.formUrl, cameraId: C.cameraId })); } catch (e) {}
+    try { localStorage.setItem('geste.cfg', JSON.stringify({ dwellMs: C.dwellMs, showPreview: C.showPreview, formUrl: C.formUrl, cameraId: C.cameraId, far: C.far, flip: C.flip, facing: C.facing })); } catch (e) {}
     $('preview').classList.toggle('hidden', !C.showPreview);
     if (changed) startCamera();
     if (state.screen === 'end') renderEnd();
@@ -741,7 +776,7 @@
     if (sh.test && sh.test.length && typeof sh.test[0] === 'object') sh.test.forEach(function (t) { src.push({ x: t.x * W, y: t.y * H }); });
     else if (!sh.test && lastHands.length && now - lastHandsT < 350) {
       lastHands.slice(0, sh.kids ? 4 : 2).forEach(function (lm) {
-        src.push({ x: clamp01(((1 - lm[8].x) - z.x0) / (z.x1 - z.x0)) * W, y: clamp01((lm[8].y - z.y0) / (z.y1 - z.y0)) * H });
+        src.push({ x: clamp01((hx(lm[8]) - z.x0) / (z.x1 - z.x0)) * W, y: clamp01((lm[8].y - z.y0) / (z.y1 - z.y0)) * H });
       });
     }
     if ((!src.length && now - sh.mouse.t < 2500) || (sh.kids && now - sh.mouse.t < 700)) src.push({ x: sh.mouse.x, y: sh.mouse.y });
@@ -811,7 +846,7 @@
     if (lastHands.length && now - lastHandsT < 350) {
       var z = C.zone;
       lastHands.slice(0, sh.kids ? 4 : 2).forEach(function (lm) {
-        var nx = ((1 - lm[9].x) - z.x0) / (z.x1 - z.x0); xs.push(Math.max(0, Math.min(1, nx)) * 2 - 1);
+        var nx = (hx(lm[9]) - z.x0) / (z.x1 - z.x0); xs.push(Math.max(0, Math.min(1, nx)) * 2 - 1);
       });
     }
     if (!xs.length && now - sh.mouse.t < 2500) xs.push(Math.max(-1, Math.min(1, (sh.mouse.x / sh.W) * 2 - 1)));
@@ -1007,3 +1042,4 @@
     setPointer: function (x, y) { ptr.x = x; ptr.y = y; ptr.has = true; ptr.seen = performance.now(); ptr.src = 'hand'; }
   };
 })();
+
