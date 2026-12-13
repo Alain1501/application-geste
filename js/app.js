@@ -119,7 +119,7 @@
   }
 
   function startLock() {
-    lock.active = true; lock.t0 = performance.now();
+    lock.active = true; lock.t0 = performance.now(); lock.dur = (state.screen === 'lang') ? 2400 : 900;
     lock.x = ptr.x; lock.y = ptr.y;
     clearDwell();
   }
@@ -177,7 +177,8 @@
 
   function buildLangGrid() {
     var g = $('langGrid');
-    ALL_LANGS.forEach(function (l, i) {
+    var ORD = ALL_LANGS.slice(), a0 = ORD.indexOf('fr'), a1 = ORD.indexOf('tr'); ORD[a0] = 'tr'; ORD[a1] = 'fr';
+    ORD.forEach(function (l, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'tile' + (i === 12 ? ' row3first' : '') + (window.LANG_LABEL[l].length > 9 ? ' long' : '');
@@ -516,7 +517,7 @@
     if (lock.active) {
       var moved = Math.hypot(ptr.x - lock.x, ptr.y - lock.y) > 150;
       var age = now - lock.t0;
-      if (age < 900) { clearDwell(); return; }
+      if (age < (lock.dur || 900)) { clearDwell(); return; }
       lock.active = false; dwell.locked = null;
     }
 
