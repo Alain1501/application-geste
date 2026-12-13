@@ -1,0 +1,46 @@
+{
+  "name": "jeu-vaccination-geste",
+  "productName": "Jeu Vaccination",
+  "version": "1.0.0",
+  "description": "Jeu interactif à gestes pour la campagne de vaccination HPV et ACWY (équipe mobile Sud 77)",
+  "main": "main.js",
+  "author": "Équipe mobile de vaccination Sud 77",
+  "license": "UNLICENSED",
+  "scripts": {
+    "prep": "node prep.js",
+    "start": "npm run prep && electron .",
+    "dist": "npm run prep && electron-builder --mac --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "fr.ghsif.jeu-vaccination",
+    "productName": "Jeu Vaccination",
+    "files": [
+      "main.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.healthcare-fitness",
+      "icon": "build/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "extendInfo": {
+        "NSCameraUsageDescription": "La caméra permet de suivre les mains et de jouer à distance, sans toucher l'écran."
+      }
+    },
+    "artifactName": "Jeu-Vaccination-${version}-${arch}.${ext}"
+  }
+}
