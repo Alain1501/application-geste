@@ -18,21 +18,29 @@
   "build": {
     "appId": "fr.ghsif.jeu-vaccination",
     "productName": "Jeu Vaccination",
-    "files": ["main.js", "app/**/*", "package.json"],
+    "files": [
+      "main.js",
+      "app/**/*",
+      "package.json"
+    ],
     "mac": {
       "category": "public.app-category.healthcare-fitness",
       "icon": "build/icon.png",
       "identity": null,
       "hardenedRuntime": false,
       "target": [
-        { "target": "dmg", "arch": ["arm64", "x64"] },
-        { "target": "zip", "arch": ["arm64", "x64"] }
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
       ],
       "extendInfo": {
         "NSCameraUsageDescription": "La caméra permet de suivre les mains et de jouer à distance, sans toucher l'écran."
       }
     },
-    "dmg": { "title": "Jeu Vaccination" },
     "artifactName": "Jeu-Vaccination-${version}-${arch}.${ext}"
   }
 }

@@ -21,7 +21,6 @@ jobs:
         with:
           name: Jeu-Vaccination-Mac
           path: |
-            mac-app/dist/*.dmg
             mac-app/dist/*.zip
       - name: Publier sur la page Releases
         uses: softprops/action-gh-release@v2
@@ -31,5 +30,4 @@ jobs:
           make_latest: true
           target_commitish: ${{ github.sha }}
           files: |
-            mac-app/dist/*.dmg
             mac-app/dist/*.zip
