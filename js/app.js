@@ -505,30 +505,59 @@
   sizeHandCv(); window.addEventListener('resize', sizeHandCv);
   function drawHand(lm, ax, ay, fill, pr, isPrimary) {
     var ar = (video && video.videoWidth) ? video.videoWidth / video.videoHeight : 1.33, sgn = C.flip ? 1 : -1;
-    var palm = Math.hypot((lm[0].x - lm[9].x) * ar, lm[0].y - lm[9].y) || 0.1, sc = (remPx() * 4.8) * (1 - 0.1 * pr) / palm;
-    var P = lm.map(function (q) { return { x: ax + sgn * (q.x - lm[8].x) * ar * sc, y: ay + (q.y - lm[8].y) * sc }; });
-    var fw = palm * sc * 0.2, ow = Math.max(3, fw * 0.24), c = hcx, i, f;
-    c.globalAlpha = 0.93; c.lineCap = 'round'; c.lineJoin = 'round';
-    function palmPath() { c.beginPath(); [0, 1, 5, 9, 13, 17].forEach(function (k, j) { j ? c.lineTo(P[k].x, P[k].y) : c.moveTo(P[k].x, P[k].y); }); c.closePath(); }
-    function fingerPath(ch, from) { c.beginPath(); c.moveTo(P[ch[from]].x, P[ch[from]].y); for (var k = from + 1; k < ch.length; k++) c.lineTo(P[ch[k]].x, P[ch[k]].y); }
-    /* contour sombre puis remplissage clair : un seul « autocollant » sans traits qui se chevauchent */
-    c.strokeStyle = c.fillStyle = '#2a1a66';
-    c.lineWidth = fw + ow * 2; palmPath(); c.fill(); c.lineWidth = ow * 2; c.stroke();
-    for (f = 0; f < 5; f++) { fingerPath(FING[f], 0); c.lineWidth = fw + ow * 2; c.stroke(); }
-    c.strokeStyle = c.fillStyle = fill;
-    c.lineWidth = 1; palmPath(); c.fill();
-    c.lineWidth = fw * 1.0; for (f = 0; f < 5; f++) { fingerPath(FING[f], 0); c.stroke(); }
-    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = fw * 0.32;
-    for (f = 0; f < 5; f++) { fingerPath(FING[f], 0); c.stroke(); }
+    var palm = Math.hypot((lm[0].x - lm[9].x) * ar, lm[0].y - lm[9].y) || 0.1, sc = (remPx() * 3.3) * (1 - 0.1 * pr) / palm;
+    var P = lm.map(function (q) { return { x: ax + sgn * (q.x - lm[8].x) * ar * sc, y: ay + (q.y - lm[8].y) * sc, z: q.z }; });
+    var u = palm * sc, c = hcx, i;
+    var W = [0, 0.19, 0.2, 0.19, 0.18, 0, 0.17, 0.165, 0.155, 0.145, 0.18, 0.175, 0.165, 0.15, 0.16, 0.155, 0.145, 0.13, 0.14, 0.135, 0.125, 0.115];
+    W = [0.3, 0.26, 0.23, 0.2, 0.18, 0.21, 0.19, 0.17, 0.155, 0.22, 0.2, 0.18, 0.165, 0.2, 0.18, 0.165, 0.15, 0.18, 0.16, 0.145, 0.13];
+    var base = fill, dark = '#8d9bd6', edge = '#2e2a7a';
+    c.globalAlpha = 0.96; c.lineCap = c.lineJoin = 'round';
+    function palmPath(dx, dy) { c.beginPath(); [0, 1, 5, 9, 13, 17].forEach(function (k, j) { j ? c.lineTo(P[k].x + dx, P[k].y + dy) : c.moveTo(P[k].x + dx, P[k].y + dy); }); c.closePath(); }
+    /* ombre portée */
+    c.fillStyle = c.strokeStyle = 'rgba(8,10,40,.28)'; palmPath(u * 0.06, u * 0.1); c.lineWidth = u * 0.34; c.stroke(); c.fill();
+    var bones = [];
+    [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]].forEach(function (ch) { for (var k = 0; k < 3; k++) bones.push([ch[k], ch[k + 1]]); });
+    bones.push([0, 1]);
+    bones.forEach(function (bn) {
+      var A = P[bn[0]], B = P[bn[1]], wa = W[bn[0]] * u, wb = W[bn[1]] * u, dx = B.x - A.x, dy = B.y - A.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+      c.strokeStyle = 'rgba(8,10,40,.28)'; c.lineWidth = (wa + wb) * 1.0; c.beginPath(); c.moveTo(A.x + u * 0.06, A.y + u * 0.1); c.lineTo(B.x + u * 0.06, B.y + u * 0.1); c.stroke();
+    });
+    /* paume : dégradé doux */
+    var g = c.createLinearGradient(P[5].x, P[5].y, P[17].x + u * 0.25, P[0].y);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, dark);
+    palmPath(0, 0); c.lineWidth = u * 0.36; c.strokeStyle = edge; c.stroke(); c.lineWidth = u * 0.3; c.strokeStyle = g; c.stroke(); c.fillStyle = g; c.fill();
+    /* doigts : segments en capsules ombrées, du plus loin au plus proche */
+    bones.sort(function (p, q) { return (q[0] === 0 ? 0 : (lm[q[1]].z + lm[q[0]].z)) - (p[0] === 0 ? 0 : (lm[p[1]].z + lm[p[0]].z)); });
+    bones.forEach(function (bn) {
+      var A = P[bn[0]], B = P[bn[1]], wa = W[bn[0]] * u, wb = W[bn[1]] * u, dx = B.x - A.x, dy = B.y - A.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+      function cap(r, ox) {
+        c.beginPath(); c.moveTo(A.x + nx * (wa + ox), A.y + ny * (wa + ox)); c.lineTo(B.x + nx * (wb + ox), B.y + ny * (wb + ox));
+        c.arc(B.x, B.y, wb + ox, Math.atan2(ny, nx), Math.atan2(ny, nx) + Math.PI, true);
+        c.lineTo(A.x - nx * (wa + ox), A.y - ny * (wa + ox)); c.arc(A.x, A.y, wa + ox, Math.atan2(ny, nx) + Math.PI, Math.atan2(ny, nx), true); c.closePath();
+      }
+      cap(0, u * 0.045); c.fillStyle = edge; c.fill();
+      var gm = (wa + wb) / 2, lg = c.createLinearGradient((A.x + B.x) / 2 - nx * gm, (A.y + B.y) / 2 - ny * gm, (A.x + B.x) / 2 + nx * gm, (A.y + B.y) / 2 + ny * gm);
+      lg.addColorStop(0, '#ffffff'); lg.addColorStop(0.45, base); lg.addColorStop(1, dark);
+      cap(0, 0); c.fillStyle = lg; c.fill();
+      /* reflet */
+      c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = Math.max(1.5, gm * 0.22);
+      c.beginPath(); c.moveTo(A.x - nx * gm * 0.45, A.y - ny * gm * 0.45); c.lineTo(B.x - nx * gm * 0.45, B.y - ny * gm * 0.45); c.stroke();
+    });
+    /* articulations en billes */
+    [2, 3, 6, 7, 10, 11, 14, 15, 18, 19].forEach(function (k) {
+      var r = W[k] * u * 0.98, rg = c.createRadialGradient(P[k].x - r * 0.3, P[k].y - r * 0.35, r * 0.1, P[k].x, P[k].y, r);
+      rg.addColorStop(0, '#ffffff'); rg.addColorStop(1, 'rgba(160,175,225,.0)'); c.fillStyle = rg; c.beginPath(); c.arc(P[k].x, P[k].y, r, 0, 6.3); c.fill();
+    });
     /* bout de l'index : point de visée et progression de la sélection */
-    var t = P[8], rr = fw * 0.95;
-    c.beginPath(); c.arc(t.x, t.y, fw * 0.28, 0, 6.3); c.fillStyle = '#6d28d9'; c.fill();
+    var t = P[8], rr = u * 0.36;
+    c.beginPath(); c.arc(t.x, t.y, u * 0.09, 0, 6.3); c.fillStyle = '#6d28d9'; c.fill();
     if (isPrimary) {
-      c.lineWidth = Math.max(5, fw * 0.3); c.strokeStyle = 'rgba(109,40,217,.35)'; c.beginPath(); c.arc(t.x, t.y, rr, 0, 6.3); c.stroke();
+      c.lineWidth = Math.max(4, u * 0.1); c.strokeStyle = 'rgba(109,40,217,.4)'; c.beginPath(); c.arc(t.x, t.y, rr, 0, 6.3); c.stroke();
       if (pr > 0) { c.strokeStyle = '#ff8a1f'; c.beginPath(); c.arc(t.x, t.y, rr, -Math.PI / 2, -Math.PI / 2 + pr * 6.2832); c.stroke(); }
     }
+    c.globalAlpha = 1;
   }
-  var HCOL = ['#ffffff', '#fbcfe8', '#fef08a', '#bbf7d0', '#bae6fd'];
+  var HCOL = ['#eef2ff', '#ffe4f1', '#fff6c2', '#dcfce7', '#dbeafe'];
   function paintHands(now, active, dx, dy) {
     var show = active && ptr.src === 'hand' && lastHands.length && now - lastHandsT < 350, k;
     if (!show) { if (handDrawn) { hcx.clearRect(0, 0, hcv.width, hcv.height); handDrawn = false; } return false; }
