@@ -695,7 +695,7 @@ body.flipcam .preview video,body.flipcam .preview canvas{transform:none}
 .idleWarn[hidden]{display:none}
 .recordTag{position:absolute;right:1.5rem;bottom:1rem;z-index:5;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#ffd800;border-radius:999px;padding:.4rem 1.1rem;font-size:1.6rem;font-weight:900}
 .recordTag[hidden]{display:none}
-.shieldFact{position:absolute;z-index:5;left:0;right:0;margin:0 auto;bottom:11rem;width:fit-content;max-width:78%;text-align:center;background:rgba(6,10,40,.82);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:1.2rem;padding:.8rem 1.4rem;font-size:1.35rem;font-weight:700;line-height:1.3}
+.shieldFact{white-space:pre-line;position:absolute;z-index:5;left:0;right:0;margin:0 auto;bottom:11rem;width:fit-content;max-width:78%;text-align:center;background:rgba(6,10,40,.82);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:1.2rem;padding:.8rem 1.4rem;font-size:1.35rem;font-weight:700;line-height:1.3}
 .shieldFact[hidden]{display:none}
 .gameTile{flex-basis:14.5%}
 @media (orientation:portrait){.gameTile{flex-basis:42%}.shieldFact{bottom:9rem;font-size:1.1rem}}

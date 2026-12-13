@@ -763,9 +763,28 @@
     $('shieldTitle').hidden = false; $('shieldTitle').textContent = T('menuTitle'); $('shieldTitle').setAttribute('dir', isRtl(state.lang) ? 'rtl' : 'ltr');
     $('btnSkip').hidden = sh.kids; $('btnQuitKids').hidden = !sh.kids; dzT = -1e9;
   }
+
+  /* messages d'encouragement et message caché de chaque jeu */
+  var HID = { space: 'h1', ninja: 'h3', whack: 'h3', brick: 'h2', flap: 'h1', pong: 'h1' };
+  function msgCheck() {
+    var k = sh.kills, key = null, gold = false;
+    if (sh.kids ? (k % 10 === 0) : (k === 8)) { key = HID[sh.game] || 'h1'; gold = true; }
+    else if (k % 5 === 0) key = 'm' + (1 + (Math.floor(k / 5) % 4));
+    if (key) sh.msg = { t: performance.now(), text: T(key), gold: gold };
+  }
+  function drawMsg(c, now) {
+    var m = sh.msg; if (!m) return; var a = 1 - (now - m.t) / 2200; if (a <= 0) { sh.msg = null; return; }
+    var base = Math.min(sh.W, sh.H), rise = (1 - a) * base * 0.03;
+    c.save(); c.globalAlpha = Math.min(1, a * 2); c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = isRtl(state.lang) ? 'rtl' : 'ltr';
+    c.font = '900 ' + Math.round(base * (m.gold ? 0.075 : 0.065)) + 'px Helvetica, Arial, sans-serif';
+    var tx = (m.gold ? '🛡️ ' : '') + m.text, w = c.measureText(tx).width + base * 0.08, h = base * 0.13, x = sh.W / 2, y = sh.H * 0.22 - rise;
+    c.fillStyle = m.gold ? 'rgba(255,216,0,.92)' : 'rgba(6,10,40,.78)'; rr2(c, x - w / 2, y - h / 2, w, h, h / 2); c.fill();
+    c.fillStyle = m.gold ? '#1b1340' : '#fff'; c.fillText(tx, x, y + 2); c.restore();
+  }
+  function rr2(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function showFact() {
     var k = [1, 2, 3, 4][Math.floor(Math.random() * 4)], el = $('shieldFact');
-    el.textContent = T('c' + k + 't') + ' : ' + T('c' + k + 'a'); el.setAttribute('dir', isRtl(state.lang) ? 'rtl' : 'ltr'); el.hidden = false;
+    el.textContent = T('c' + k + 't') + ' : ' + T('c' + k + 'a') + '\n💙 ' + T('h1') + ' · ' + T('h2'); el.setAttribute('dir', isRtl(state.lang) ? 'rtl' : 'ltr'); el.hidden = false;
   }
   function renderShield() {
     $('shieldFact').hidden = true;
@@ -778,7 +797,7 @@
   }
   function startGameId(id) {
     Snd.start(); $('gameMenu').hidden = true; dzT = -1e9;
-    stat('jeux', id + (sh.kids ? '_enfants' : '')); sh.game = id; resetSpace(); sh.t0 = performance.now();
+    stat('jeux', id + (sh.kids ? '_enfants' : '')); sh.game = id; sh.msg = null; resetSpace(); sh.t0 = performance.now();
     $('shieldTitle').hidden = sh.kids || id !== 'space'; $('shieldTitle').textContent = T('spaceTitle');
     $('shieldDone').hidden = true; $('btnShieldCont').hidden = true;
     sh.gobj = null; sh.gt = 0;
@@ -792,6 +811,7 @@
       FX.burst(x + sr.left, y + sr.top, { count: 14, colors: ['#8ee3ff', '#fff', '#ffd800'], size: 0.8 }); Snd.pop(1 + (sh.kills % 6));
       sh.fx.push({ x: x, y: y, r: Math.min(sh.W, sh.H) * 0.07, t: performance.now(), c: '140,200,255' });
       if (sh.kids && sh.kills % 10 === 0) { sh.level++; sh.bannerAt = performance.now(); Snd.good(); }
+      msgCheck();
     },
     bounce: function (x, y) { Snd.select(); },
     lose: function (x, y) {
@@ -847,6 +867,7 @@
         var ef = sh.fx[i], p = (now - ef.t) / 450; if (p >= 1) { sh.fx.splice(i, 1); continue; }
         c.beginPath(); c.arc(ef.x, ef.y, ef.r * (1 + p * 1.8), 0, 6.3); c.lineWidth = base * 0.01 * (1 - p) + 1; c.strokeStyle = 'rgba(' + ef.c + ',' + (0.9 * (1 - p)) + ')'; c.stroke();
       }
+      drawMsg(c, now);
       genv.P.forEach(function (pp, k) { c.beginPath(); c.arc(pp.x, pp.y, base * 0.018, 0, 6.3); c.fillStyle = SHIP_COLS[k % 5]; c.globalAlpha = 0.85; c.fill(); c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); });
       c.textBaseline = 'middle';
       if (sh.kids) {
@@ -958,6 +979,7 @@
             FX.burst(ex + sr.left, ey + sr.top, { count: 14, colors: [b.col, '#fff', '#ffd800'], size: 0.8 });
             Snd.pop(1 + (sh.kills % 6));
             if (sh.kids && sh.kills % 10 === 0) { sh.level++; sh.bannerAt = now; Snd.good(); }
+            msgCheck();
             if (!sh.kids && !sh.doneAt && sh.kills >= SPACE_GOAL) {
               sh.doneAt = now; Snd.shield(); $('shieldTitle').hidden = true; $('shieldDone').hidden = false; $('btnShieldCont').hidden = false; startLock(); showFact();
               FX.confetti(W / 2 + sr.left, H * 0.5 + sr.top, 100, 1.6); FX.emojis(W / 2 + sr.left, H * 0.5 + sr.top, ['🚀', '⭐', '✨', '💙'], 12);
@@ -1028,6 +1050,7 @@
         c.fillStyle = '#cffafe'; c.beginPath(); c.ellipse(0, -S * 0.3, S * 0.13, S * 0.26, 0, 0, 6.3); c.fill();
         c.restore();
       }
+      drawMsg(c, now);
       /* affichage : progression (ouverture) ou niveau, score, vies (mode enfants) */
       c.textBaseline = 'middle';
       if (sh.kids) {
