@@ -2,7 +2,7 @@ name: Application Mac
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -19,4 +19,13 @@ jobs:
         with:
           name: Jeu-Vaccination-Mac
           path: |
+            mac-app/dist/*.zip
+      - name: Publier sur la page Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: application-mac
+          name: Application Mac (dernière version)
+          make_latest: true
+          target_commitish: ${{ github.sha }}
+          files: |
             mac-app/dist/*.zip
