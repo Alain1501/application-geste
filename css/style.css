@@ -594,3 +594,25 @@ html,body{height:100%;height:100dvh}
   #s-end .chips em{font-size:1.05rem}
 }
 @media (orientation:portrait){#s-quiz .fbText{max-height:14rem;overflow-y:auto}}
+
+/* =====================================================================
+   PERFORMANCE : rendu léger et fluide sur Mac (Safari, Edge, Chrome)
+   ===================================================================== */
+.bg .b1,.bg .b2,.bg .b3,.spot{mix-blend-mode:normal}
+.bg i{translate:none}
+.floaters{transform:none;transition:none}
+.rays{translate:none;animation:none;opacity:.35}
+.top{backdrop-filter:none}
+/* pas de filtres ni d'ombres floues sur les éléments animés */
+.orbit,.waveHand,.bigE,.trophy,.floaters span,.miniFan,.fan path.on,.attractTitle,.endText h2,.cursor svg{filter:none !important}
+.attractTitle,.endText h2{text-shadow:none}
+.spot{width:30rem;height:30rem;margin:-15rem 0 0 -15rem}
+.shock{box-shadow:none;border-width:.5rem}
+@keyframes screenIn{from{opacity:0;transform:translateY(1.5rem) scale(.97)}to{opacity:1;transform:none}}
+.screen{will-change:opacity,transform}
+/* mode allégé automatique (ordinateur lent) */
+body.lite .rays,body.lite .floaters,body.lite .spot,body.lite .vig,body.lite .shock,body.lite .bg i{display:none}
+body.lite *{animation-duration:.01ms !important;animation-iteration-count:1 !important}
+body.lite .card,body.lite .tile,body.lite .ans,body.lite .contBtn{transition-duration:.15s !important;box-shadow:none !important}
+body.lite .btnPulse,body.lite .contBtn{animation:none !important}
+@keyframes btnPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}

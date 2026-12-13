@@ -90,7 +90,7 @@
   function center(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
 
   /* ---------- Écrans ---------- */
-  function show(name, keep) {
+  function show(name, keep) { dzT = -1e9;
     clearTimeout(feedbackTimer);
     state.screen = name;
     body.setAttribute('data-screen', name);
@@ -404,16 +404,30 @@
 
   var disp = { x: -200, y: -200 }, lastT = 0, wasActive = false;
   var spot = $('spot'), rootStyle = document.documentElement.style;
-  function remPx() { return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }
-  function magnetTarget() {
-    if (state.screen === 'attract' || state.screen === 'shield' || lock.active) return null;
-    var R = remPx() * 6, best = null, bd = 1e9, els = document.querySelectorAll('[data-dwell]');
+  var _rem = 0, _remT = 0;
+  function remPx() { var n = performance.now(); if (!_rem || n - _remT > 1000) { _rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; _remT = n; } return _rem; }
+  /* Zones des boutons mises en cache (évite de relire la mise en page à chaque image) */
+  var dz = [], dzT = -1e9;
+  function zones(now) {
+    if (now - dzT < 150) return dz;
+    dzT = now; dz = [];
+    var els = document.querySelectorAll('[data-dwell]');
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
       if (el.closest('[hidden]')) continue;
-      var r = el.getBoundingClientRect(); if (r.width < 2) continue;
-      var dx = Math.max(r.left - ptr.x, 0, ptr.x - r.right), dy = Math.max(r.top - ptr.y, 0, ptr.y - r.bottom), d = Math.hypot(dx, dy);
-      if (d < R && d < bd) { bd = d; best = { x: r.left + r.width / 2, y: r.top + r.height / 2, d: d, inside: d === 0 }; }
+      var scr = el.closest('.screen'); if (scr && scr.offsetParent === null && getComputedStyle(scr).display === 'none') continue;
+      var r = el.getBoundingClientRect(); if (r.width < 8 || r.height < 8) continue;
+      dz.push({ el: el, l: r.left, t: r.top, r: r.right, b: r.bottom });
+    }
+    return dz;
+  }
+  function magnetTarget() {
+    if (state.screen === 'attract' || state.screen === 'shield' || lock.active) return null;
+    var R = remPx() * 6, best = null, bd = 1e9, Z = zones(performance.now());
+    for (var i = 0; i < Z.length; i++) {
+      var r = Z[i];
+      var dx = Math.max(r.l - ptr.x, 0, ptr.x - r.r), dy = Math.max(r.t - ptr.y, 0, ptr.y - r.b), d = Math.hypot(dx, dy);
+      if (d < R && d < bd) { bd = d; best = { x: (r.l + r.r) / 2, y: (r.t + r.b) / 2, d: d, inside: d === 0 }; }
     }
     if (!best) return null;
     var s = best.inside ? 0.4 : 0.4 * (1 - best.d / R);
@@ -421,21 +435,31 @@
   }
   /* Détection par rectangle : un bouton qui vient d'apparaître (animation, calque) est pris en compte même sans mouvement de la main */
   function rectHit(x, y) {
-    var pad = remPx() * 0.5, best = null, ba = 1e12, els = document.querySelectorAll('[data-dwell]');
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      if (el.closest('[hidden]')) continue;
-      var scr = el.closest('.screen'); if (scr && getComputedStyle(scr).display === 'none') continue;
-      var cs = getComputedStyle(el); if (cs.pointerEvents === 'none' || cs.visibility === 'hidden') continue;
-      var r = el.getBoundingClientRect(); if (r.width < 8 || r.height < 8) continue;
-      if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) {
-        var a = r.width * r.height; if (a < ba) { ba = a; best = el; }
+    var pad = remPx() * 0.5, best = null, ba = 1e12, Z = zones(performance.now());
+    for (var i = 0; i < Z.length; i++) {
+      var r = Z[i];
+      if (x >= r.l - pad && x <= r.r + pad && y >= r.t - pad && y <= r.b + pad) {
+        if (r.el.classList.contains('ans') && r.el.closest('.answers.done')) continue;
+        var ar = (r.r - r.l) * (r.b - r.t); if (ar < ba) { ba = ar; best = r.el; }
       }
     }
     return best;
   }
+  /* Mode allégé automatique si l'ordinateur n'arrive pas à suivre */
+  var fpsN = 0, fpsT = 0, liteChecks = 0, slowRuns = 0;
+  function watchFps(now) {
+    if (document.body.classList.contains('lite')) return;
+    if (!fpsT) { fpsT = now; fpsN = 0; return; }
+    fpsN++;
+    if (now - fpsT >= 2500) {
+      var fps = fpsN * 1000 / (now - fpsT); fpsT = now; fpsN = 0; liteChecks++;
+      if (state.screen === 'attract' || state.screen === 'shield') return;
+      if (fps < 40) { slowRuns++; if (slowRuns >= 2) document.body.classList.add('lite'); } else slowRuns = 0;
+    }
+  }
   function tick(now) {
     requestAnimationFrame(tick);
+    watchFps(now);
     if (C.mouseAsHand && ptr.src === 'mouse') ptr.seen = now;
     var active = ptr.has && (now - ptr.seen) < C.handLostMs;
     cursor.classList.toggle('on', active);
@@ -450,7 +474,6 @@
       disp.x += (tx - disp.x) * kk; disp.y += (ty - disp.y) * kk;
       cursor.style.transform = 'translate3d(' + disp.x.toFixed(1) + 'px,' + disp.y.toFixed(1) + 'px,0)';
       spot.style.transform = 'translate3d(' + disp.x.toFixed(1) + 'px,' + disp.y.toFixed(1) + 'px,0)';
-      rootStyle.setProperty('--px', (disp.x / window.innerWidth - 0.5).toFixed(3)); rootStyle.setProperty('--py', (disp.y / window.innerHeight - 0.5).toFixed(3));
       FX.trail(disp.x, disp.y);
     } else { handSince = 0; clearDwell(); dwell.locked = null; }
     lastT = now; wasActive = active;
@@ -558,6 +581,7 @@
   function camLoop() {
     requestAnimationFrame(camLoop);
     if (!hands || sending || video.readyState < 2 || video.currentTime === lastVT) return;
+    var nw = performance.now(); if (nw - (camLoop.t || 0) < 30) return; camLoop.t = nw;
     lastVT = video.currentTime; sending = true;
     hands.send({ image: video }).then(function () { sending = false; }, function () { sending = false; });
   }

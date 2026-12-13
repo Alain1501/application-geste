@@ -9,14 +9,14 @@ window.FX = (function () {
     resize(); window.addEventListener('resize', resize);
   }
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = 1;
     W = window.innerWidth; H = window.innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function add(p) {
-    if (parts.length > 700) parts.shift();
+    if (parts.length > 260) parts.shift();
     parts.push(p);
     if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); }
   }
@@ -49,7 +49,7 @@ window.FX = (function () {
   }
   var trailTick = 0;
   function trail(x, y) {
-    trailTick++; if (trailTick % 2) return;
+    trailTick++; if (trailTick % 3 || document.body.classList.contains('lite')) return;
     var r = rem();
     add({ t: 'dot', x: x + rnd(-8, 8), y: y + rnd(-8, 8), vx: rnd(-1.5, 1.5) * r, vy: rnd(-1.5, 1.5) * r, g: 0, life: rnd(0.45, 0.8), age: 0, size: rnd(0.25, 0.5) * r, c: COLORS[(trailTick >> 1) % 6] });
   }
