@@ -18,6 +18,71 @@ window.Crowd = (function () {
     return (spr[k] = c);
   }
 
+  /* Costumes aléatoires (personnages originaux) : tête emoji, couleur du costume, cape, queue... */
+  var COSTUMES = [
+    { head: '🦸', suit: '#2563eb', acc: '#ffd800', cape: '#be163a', emblem: '⚡' },
+    { head: '🦸‍♀️', suit: '#be163a', acc: '#ffd800', cape: '#6d28d9', emblem: '⭐' },
+    { head: '🦹', suit: '#6d28d9', acc: '#4ade80', cape: '#16213a', emblem: '🛡️' },
+    { head: '🐯', suit: '#f1861b', acc: '#16213a', tail: true, emblem: '🐾' },
+    { head: '🐼', suit: '#eef3ff', acc: '#16213a', tail: true, emblem: '🎋' },
+    { head: '🦊', suit: '#e8590c', acc: '#fff', tail: true, emblem: '🍂' },
+    { head: '🐸', suit: '#16a34a', acc: '#bbf7d0', emblem: '🪷' },
+    { head: '🦁', suit: '#d99a1f', acc: '#7c2d12', tail: true, emblem: '👑' },
+    { head: '🤖', suit: '#64748b', acc: '#22d3ee', emblem: '⚙️' },
+    { head: '👽', suit: '#4ade80', acc: '#a78bfa', emblem: '🛸' },
+    { head: '🦖', suit: '#15803d', acc: '#facc15', tail: true, emblem: '🦴' },
+    { head: '🦄', suit: '#f0abfc', acc: '#60a5fa', tail: true, cape: '#c084fc', emblem: '🌈' },
+    { head: '🐵', suit: '#a16207', acc: '#fde68a', tail: true, emblem: '🍌' },
+    { head: '👻', suit: '#e2e8f0', acc: '#94a3b8', emblem: '💫' },
+    { head: '🐧', suit: '#1e293b', acc: '#fff', emblem: '❄️' },
+    { head: '🐙', suit: '#db2777', acc: '#fbcfe8', emblem: '🫧' }
+  ];
+  function limb(x1, y1, x2, y2, w, col) {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  /* corps complet qui marche : jambes et bras balancés selon la vitesse de la personne */
+  function puppet(t, x, feet, h, now) {
+    var c = t.cos, sp = Math.min(1, Math.abs(t.vx) / 420), ph = t.phase, amp = 0.15 + sp * 0.75;
+    var u = h / 100, dir = t.face;
+    var hipY = feet - 42 * u, shY = feet - 72 * u, headY = feet - 86 * u;
+    var bob = Math.abs(Math.sin(ph)) * 3 * u * sp + Math.sin(now / 300 + t.id) * 0.8 * u * (1 - sp);
+    ctx.save(); ctx.translate(x, -bob);
+    var sw = Math.sin(ph) * amp, sw2 = Math.sin(ph + Math.PI) * amp, armLift = t.hands;
+    /* queue */
+    if (c.tail) { ctx.strokeStyle = c.suit; ctx.lineWidth = 7 * u; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-dir * 6 * u, hipY); ctx.quadraticCurveTo(-dir * (26 + sp * 8) * u, hipY + 4 * u + Math.sin(now / 150) * 6 * u, -dir * 34 * u, hipY - 12 * u + Math.sin(now / 130) * 8 * u); ctx.stroke(); }
+    /* cape */
+    if (c.cape) {
+      var fl = 6 * u + sp * 20 * u + Math.sin(now / 110) * 4 * u * (0.4 + sp);
+      ctx.fillStyle = c.cape; ctx.beginPath(); ctx.moveTo(-11 * u, shY); ctx.lineTo(11 * u, shY);
+      ctx.quadraticCurveTo(-dir * (22 + fl) * u * 0.9 + 11 * u * dir, feet - 20 * u, -dir * (28 + fl) * u, feet - 12 * u + Math.sin(now / 90) * 3 * u);
+      ctx.quadraticCurveTo(-dir * 8 * u, feet - 40 * u, -11 * u, shY); ctx.fill();
+    }
+    /* jambes */
+    var legL = 42 * u, lx = 8.5 * u;
+    limb(-lx, hipY, -lx + Math.sin(sw) * legL * 0.6, hipY + Math.cos(sw) * legL, 9 * u, c.suit);
+    limb(lx, hipY, lx + Math.sin(sw2) * legL * 0.6, hipY + Math.cos(sw2) * legL, 9 * u, c.suit);
+    ctx.fillStyle = c.acc;
+    ctx.beginPath(); ctx.ellipse(-lx + Math.sin(sw) * legL * 0.6 + dir * 3 * u, hipY + Math.cos(sw) * legL, 8 * u, 5 * u, 0, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(lx + Math.sin(sw2) * legL * 0.6 + dir * 3 * u, hipY + Math.cos(sw2) * legL, 8 * u, 5 * u, 0, 0, 6.3); ctx.fill();
+    /* torse */
+    ctx.fillStyle = c.suit; ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-13 * u, shY, 26 * u, 34 * u, 9 * u); else ctx.rect(-13 * u, shY, 26 * u, 34 * u);
+    ctx.fill();
+    ctx.fillStyle = c.acc; ctx.fillRect(-13 * u, hipY - 5 * u, 26 * u, 4 * u);
+    ctx.globalAlpha = 0.95; ctx.drawImage(sprite(c.emblem, 96), -8 * u, shY + 6 * u, 16 * u, 16 * u); ctx.globalAlpha = 1;
+    /* bras (levés quand une main est détectée) */
+    var armL = 34 * u, a1 = Math.sin(sw2) * 0.9 * (1 - armLift) + armLift * -2.6, a2 = Math.sin(sw) * 0.9 * (1 - armLift) + armLift * 2.6 * 0 + armLift * -2.9;
+    var h1x = -15 * u + Math.sin(a1) * armL, h1y = shY + 4 * u + Math.cos(a1) * armL;
+    var h2x = 15 * u + Math.sin(-a2) * armL, h2y = shY + 4 * u + Math.cos(a2) * armL;
+    limb(-15 * u, shY + 4 * u, h1x, h1y, 8 * u, c.suit); limb(15 * u, shY + 4 * u, h2x, h2y, 8 * u, c.suit);
+    ctx.fillStyle = c.acc; ctx.beginPath(); ctx.arc(h1x, h1y, 5.5 * u, 0, 6.3); ctx.arc(h2x, h2y, 5.5 * u, 0, 6.3); ctx.fill();
+    /* tête */
+    var hs = 34 * u; ctx.save(); ctx.translate(0, headY - hs * 0.1); ctx.rotate(Math.sin(ph / 2) * 0.08 * sp + Math.sin(now / 400 + t.id) * 0.03); ctx.scale(dir, 1);
+    ctx.drawImage(sprite(c.head, 256), -hs / 2, -hs / 2, hs, hs); ctx.restore();
+    ctx.restore();
+  }
+
   function init(v, c) {
     video = v; canvas = c; ctx = c.getContext('2d');
     off = document.createElement('canvas'); off.width = GW; off.height = GH;
@@ -102,7 +167,7 @@ window.Crowd = (function () {
       });
       if (best && bd < 16) { used[best.id] = 1; best.gx = b.cx; best.gy = b.cy; best.b = b; best.seen = now; }
       else {
-        var t = { id: nextId++, e: ANIMALS[nextAnimal++ % ANIMALS.length], gx: b.cx, gy: b.cy, b: b, seen: now, born: now, x: null, y: 0, sz: 0, vx: 0, face: 1 };
+        var t = { id: nextId++, cos: COSTUMES[(nextAnimal++ * 5 + ((Math.random() * COSTUMES.length) | 0)) % COSTUMES.length], phase: 0, hands: 0, gx: b.cx, gy: b.cy, b: b, seen: now, born: now, x: null, y: 0, sz: 0, vx: 0, face: 1 };
         used[t.id] = 1; tracks.push(t);
       }
     });
@@ -130,20 +195,24 @@ window.Crowd = (function () {
       var sz = s.s; ctx.drawImage(sprite(s.e, 64), s.x - sz / 2, s.y - sz / 2, sz, sz);
     }
     for (i = tracks.length - 1; i >= 0; i--) {
-      var t = tracks[i], lost = now - t.seen;
+      var t = tracks[i], lost = now - t.seen; t.face = t.face || 1;
       if (lost > 1200) { tracks.splice(i, 1); continue; }
-      var b = t.b, nx = (t.gx + 0.5) / GW, top = (b.y0) / GH, bh = (b.y1 - b.y0 + 1) / GH;
-      var p = map(nx, top + bh * 0.28);
-      var target = Math.max(H * 0.14, Math.min(H * 0.34, bh * H * 0.8));
-      if (t.x === null) { t.x = p.x; t.y = p.y; t.sz = 0; }
-      var ox = t.x; t.x += (p.x - t.x) * Math.min(1, dt * 9); t.y += (p.y - t.y) * Math.min(1, dt * 9);
+      var b = t.b, nx = (t.gx + 0.5) / GW, bh = (b.y1 - b.y0 + 1) / GH;
+      var bot = map(nx, (b.y1 + 1) / GH), top = map(nx, b.y0 / GH);
+      var hh = Math.max(H * 0.28, Math.min(H * 0.92, (bot.y - top.y) * 1.08));
+      var fy = Math.min(H * 0.97, Math.max(bot.y, top.y + hh * 0.6));
+      if (t.x === null) { t.x = bot.x; t.y = fy; t.sz = 0; }
+      var ox = t.x; t.x += (bot.x - t.x) * Math.min(1, dt * 8); t.y += (fy - t.y) * Math.min(1, dt * 8);
       t.vx += ((t.x - ox) / Math.max(dt, 0.001) - t.vx) * Math.min(1, dt * 6);
       if (Math.abs(t.vx) > 40) t.face = t.vx > 0 ? 1 : -1;
+      t.phase += dt * (4 + Math.min(1, Math.abs(t.vx) / 420) * 9);
+      t.sz += (hh - t.sz) * Math.min(1, dt * 8);
       var grow = Math.min(1, (now - t.born) / 350), fade = lost > 300 ? Math.max(0, 1 - (lost - 300) / 900) : 1;
-      t.sz += (target * grow - t.sz) * Math.min(1, dt * 8);
-      var bob = Math.sin(now / 160 + t.id) * t.sz * 0.04, tilt = Math.max(-0.35, Math.min(0.35, t.vx / 1500)) + Math.sin(now / 260 + t.id) * 0.05;
-      ctx.save(); ctx.globalAlpha = fade; ctx.translate(t.x, t.y + bob); ctx.rotate(tilt); ctx.scale(t.face, 1);
-      ctx.drawImage(sprite(t.e, 256), -t.sz / 2, -t.sz / 2, t.sz, t.sz); ctx.restore();
+      ctx.globalAlpha = fade;
+      var pop = grow < 1 ? 0.6 + 0.4 * grow : 1;
+      ctx.save(); ctx.translate(t.x, t.y); ctx.scale(pop, pop); ctx.translate(-t.x, -t.y);
+      puppet(t, t.x, t.y, t.sz, now);
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
