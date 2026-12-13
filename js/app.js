@@ -535,6 +535,8 @@
     lastActivity = performance.now();
     if (e.code === 'KeyN') { Snd.toggle(); }
     else if (e.code === 'KeyS') { toggleStaff(); }
+    else if (e.code === 'KeyB') { window.Crowd.relearn(); }
+    else if (e.code === 'KeyV') { window.__hideReal = (window.__hideReal === false); window.Crowd.setHide(window.__hideReal); }
     else if (e.code === 'KeyF') { toggleFull(); }
     else if (e.code === 'KeyM') { C.mouseAsHand = !C.mouseAsHand; if (!C.mouseAsHand) ptr.has = false; }
     else if (e.code === 'Escape') { resetAll(); }

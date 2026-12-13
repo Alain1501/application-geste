@@ -3,11 +3,11 @@
    qui suit ses mouvements, avec des petites étincelles d'emojis sur les zones en mouvement.
    Détection par différence avec le fond (aucun modèle à charger, très léger). */
 window.Crowd = (function () {
-  var GW = 64, GH = 48;
+  var GW = 96, GH = 72, MAXT = 15;
   var ANIMALS = ['🐼', '🦊', '🐸', '🐵', '🦁', '🐯', '🐰', '🐨', '🦄', '🐙', '🐧', '🦉', '🐶', '🐱', '🐷', '🐥'];
   var SPARKS = ['✨', '💙', '⭐', '💉', '🛡️', '💜'];
   var video, canvas, ctx, off, octx, W = 0, H = 0, on = false, rafId = 0;
-  var bg = null, bgN = 0, tracks = [], sparks = [], lastAn = 0, nextAnimal = 0, nextId = 1, spr = {};
+  var bg = null, bgRGB = null, patch = null, pctx = null, hideReal = true, bgN = 0, tracks = [], sparks = [], lastAn = 0, nextAnimal = 0, nextId = 1, spr = {};
   var EMO = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
   function sprite(ch, size) {
@@ -87,6 +87,7 @@ window.Crowd = (function () {
     video = v; canvas = c; ctx = c.getContext('2d');
     off = document.createElement('canvas'); off.width = GW; off.height = GH;
     octx = off.getContext('2d', { willReadFrequently: true });
+    patch = document.createElement('canvas'); patch.width = GW; patch.height = GH; pctx = patch.getContext('2d');
   }
   function resize() {
     if (!canvas) return;
@@ -111,15 +112,17 @@ window.Crowd = (function () {
     octx.drawImage(video, 0, 0, GW, GH);
     var d = octx.getImageData(0, 0, GW, GH).data, n = GW * GH, cur = new Float32Array(n), i;
     for (i = 0; i < n; i++) cur[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
-    if (!bg) { bg = cur.slice(); bgN = 1; return; }
-    if (bgN < 6) { for (i = 0; i < n; i++) bg[i] += (cur[i] - bg[i]) * 0.3; bgN++; return; }
+    if (!bg) { bg = cur.slice(); bgRGB = new Float32Array(n * 3); for (i = 0; i < n * 3; i++) bgRGB[i] = d[((i / 3) | 0) * 4 + i % 3]; bgN = 1; return; }
+    if (bgN < 6) { for (i = 0; i < n; i++) { bg[i] += (cur[i] - bg[i]) * 0.3; for (var ch = 0; ch < 3; ch++) bgRGB[i * 3 + ch] += (d[i * 4 + ch] - bgRGB[i * 3 + ch]) * 0.3; } bgN++; return; }
     var mask = new Uint8Array(n), cnt = 0, T = 30;
     for (i = 0; i < n; i++) {
       var df = Math.abs(cur[i] - bg[i]);
-      if (df > T) { mask[i] = 1; cnt++; bg[i] += (cur[i] - bg[i]) * 0.003; }
-      else bg[i] += (cur[i] - bg[i]) * 0.05;
+      var rt = df > T ? 0.004 : 0.05;
+      if (df > T) { mask[i] = 1; cnt++; }
+      bg[i] += (cur[i] - bg[i]) * rt;
+      for (var ch2 = 0; ch2 < 3; ch2++) bgRGB[i * 3 + ch2] += (d[i * 4 + ch2] - bgRGB[i * 3 + ch2]) * rt;
     }
-    if (cnt > n * 0.55) { bg = cur.slice(); return; }       /* changement de lumière global */
+    if (cnt > n * 0.55) { bg = cur.slice(); for (i = 0; i < n * 3; i++) bgRGB[i] = d[((i / 3) | 0) * 4 + i % 3]; return; }       /* changement de lumière global */
     /* nettoyage : on retire les points isolés */
     var m2 = new Uint8Array(n), x, y;
     for (y = 1; y < GH - 1; y++) for (x = 1; x < GW - 1; x++) {
@@ -139,7 +142,7 @@ window.Crowd = (function () {
         var nb = [c - 1, c + 1, c - GW, c + GW, c - GW - 1, c + GW + 1];
         for (var q = 0; q < 6; q++) { var j = nb[q]; if (j >= 0 && j < n && m2[j] && !seen[j]) { seen[j] = 1; stack.push(j); } }
       }
-      if (a >= 22) blobs.push({ a: a, cx: sx / a, cy: sy / a, x0: x0, x1: x1, y0: y0, y1: y1, cells: cells });
+      if (a >= 50) blobs.push({ a: a, cx: sx / a, cy: sy / a, x0: x0, x1: x1, y0: y0, y1: y1, cells: cells });
     }
     /* on regroupe les morceaux proches (tête, bras, jambes d'une même personne) */
     var merged = true;
@@ -147,7 +150,7 @@ window.Crowd = (function () {
       merged = false;
       outer: for (var u = 0; u < blobs.length; u++) for (var w = u + 1; w < blobs.length; w++) {
         var A = blobs[u], B = blobs[w];
-        if (A.x0 - 7 <= B.x1 && B.x0 - 7 <= A.x1 && A.y0 - 7 <= B.y1 && B.y0 - 7 <= A.y1) {
+        if (A.x0 - 8 <= B.x1 && B.x0 - 8 <= A.x1 && A.y0 - 8 <= B.y1 && B.y0 - 8 <= A.y1) {
           var na = A.a + B.a;
           A.cx = (A.cx * A.a + B.cx * B.a) / na; A.cy = (A.cy * A.a + B.cy * B.a) / na; A.a = na;
           A.x0 = Math.min(A.x0, B.x0); A.x1 = Math.max(A.x1, B.x1); A.y0 = Math.min(A.y0, B.y0); A.y1 = Math.max(A.y1, B.y1);
@@ -155,8 +158,31 @@ window.Crowd = (function () {
         }
       }
     }
-    blobs = blobs.filter(function (b) { return b.a >= 40; });
-    blobs.sort(function (p, q) { return q.a - p.a; }); blobs = blobs.slice(0, 5);
+    blobs = blobs.filter(function (b) { return b.a >= 90; });
+    /* un groupe qui marche ensemble forme une seule tache : on la coupe en autant de personnages que sa largeur le laisse penser */
+    var split = [];
+    blobs.forEach(function (b) {
+      var bw = b.x1 - b.x0 + 1, bh2 = b.y1 - b.y0 + 1, k = Math.max(1, Math.min(8, Math.round(bw / (bh2 * 0.5))));
+      if (k === 1) { split.push(b); return; }
+      for (var q2 = 0; q2 < k; q2++) {
+        var xa = b.x0 + bw * q2 / k, xb = b.x0 + bw * (q2 + 1) / k;
+        split.push({ a: b.a / k, cx: (xa + xb) / 2, cy: b.cy, x0: xa, x1: xb, y0: b.y0, y1: b.y1, cells: b.cells.filter(function (c) { var cx = c % GW; return cx >= xa && cx < xb; }) });
+      }
+    });
+    blobs = split;
+    blobs.sort(function (p, q) { return q.a - p.a; }); blobs = blobs.slice(0, MAXT);
+    /* zone à recouvrir avec le fond : la personne réelle disparaît derrière son personnage */
+    if (hideReal) {
+      var pd = pctx.createImageData(GW, GH), pm = new Uint8Array(n);
+      blobs.forEach(function (b) { b.cells.forEach(function (c) { pm[c] = 1; }); });
+      for (y = 1; y < GH - 1; y++) for (x = 1; x < GW - 1; x++) {
+        i = y * GW + x;
+        if (pm[i] || pm[i - 1] || pm[i + 1] || pm[i - GW] || pm[i + GW] || pm[i - 2] || pm[i + 2] || pm[i - 2 * GW] || pm[i + 2 * GW]) {
+          pd.data[i * 4] = bgRGB[i * 3]; pd.data[i * 4 + 1] = bgRGB[i * 3 + 1]; pd.data[i * 4 + 2] = bgRGB[i * 3 + 2]; pd.data[i * 4 + 3] = 255;
+        }
+      }
+      pctx.putImageData(pd, 0, 0);
+    }
     /* suivi : on associe chaque forme à l'animal le plus proche */
     var used = {};
     blobs.forEach(function (b) {
@@ -165,7 +191,7 @@ window.Crowd = (function () {
         if (used[t.id]) return;
         var dd = Math.hypot(t.gx - b.cx, t.gy - b.cy); if (dd < bd) { bd = dd; best = t; }
       });
-      if (best && bd < 16) { used[best.id] = 1; best.gx = b.cx; best.gy = b.cy; best.b = b; best.seen = now; }
+      if (best && bd < 24) { used[best.id] = 1; best.gx = b.cx; best.gy = b.cy; best.b = b; best.seen = now; }
       else {
         var t = { id: nextId++, cos: COSTUMES[(nextAnimal++ * 5 + ((Math.random() * COSTUMES.length) | 0)) % COSTUMES.length], phase: 0, hands: 0, gx: b.cx, gy: b.cy, b: b, seen: now, born: now, x: null, y: 0, sz: 0, vx: 0, face: 1 };
         used[t.id] = 1; tracks.push(t);
@@ -173,7 +199,7 @@ window.Crowd = (function () {
     });
     /* étincelles d'emojis sur les zones en mouvement */
     blobs.forEach(function (b) {
-      for (var k = 0; k < 2 && sparks.length < 70; k++) {
+      for (var k = 0; k < 2 && sparks.length < 40; k++) {
         var c = b.cells[(Math.random() * b.cells.length) | 0], p = map((c % GW) / GW, ((c / GW) | 0) / GH);
         sparks.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 60, vy: -30 - Math.random() * 70, life: 0.8 + Math.random() * 0.7, age: 0, e: SPARKS[(Math.random() * SPARKS.length) | 0], s: 22 + Math.random() * 22 });
       }
@@ -187,6 +213,11 @@ window.Crowd = (function () {
     var dt = Math.min(0.06, (now - (loop.t || now)) / 1000); loop.t = now;
     ctx.clearRect(0, 0, W, H);
     var i;
+    if (hideReal && patch && bg) {
+      var vw0 = video.videoWidth || 640, vh0 = video.videoHeight || 480, sc0 = Math.max(W / vw0, H / vh0), dw0 = vw0 * sc0, dh0 = vh0 * sc0;
+      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(W - (W - dw0) / 2, (H - dh0) / 2); ctx.scale(-1, 1);
+      ctx.drawImage(patch, 0, 0, dw0, dh0); ctx.restore();
+    }
     for (i = sparks.length - 1; i >= 0; i--) {
       var s = sparks[i]; s.age += dt;
       if (s.age >= s.life) { sparks.splice(i, 1); continue; }
@@ -194,6 +225,7 @@ window.Crowd = (function () {
       ctx.globalAlpha = 1 - s.age / s.life;
       var sz = s.s; ctx.drawImage(sprite(s.e, 64), s.x - sz / 2, s.y - sz / 2, sz, sz);
     }
+    tracks.sort(function (p, q) { return p.y - q.y; });
     for (i = tracks.length - 1; i >= 0; i--) {
       var t = tracks[i], lost = now - t.seen; t.face = t.face || 1;
       if (lost > 1200) { tracks.splice(i, 1); continue; }
@@ -217,5 +249,7 @@ window.Crowd = (function () {
     ctx.globalAlpha = 1;
   }
 
-  return { init: init, start: start, stop: stop, resize: resize, count: function () { return tracks.length; } };
+  function relearn() { bg = null; bgRGB = null; bgN = 0; tracks = []; }
+  function setHide(v) { hideReal = !!v; }
+  return { relearn: relearn, setHide: setHide, init: init, start: start, stop: stop, resize: resize, count: function () { return tracks.length; } };
 })();
