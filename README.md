@@ -22,3 +22,7 @@ La page ne fonctionne pas ouverte directement depuis le disque, elle doit être 
 ## Version 3 (design animé)
 Parcours : accueil avec miroir caméra, langue, bouclier anti-virus, 4 cartes vaccins à retourner (HPV, méningite ACWY, hépatite B, tétanos), vrai ou faux avec étoiles, question sur le carnet de santé (réponse rassurante quelle que soit la réponse), âge et nombre de doses, fin avec QR code.
 Les textes des cartes et du carnet sont dans `js/i18n2.js`. Les effets (confettis, éclats) sont dans `js/fx.js`.
+
+## Version 4 : accueil « miroir des animaux » et jeu à plusieurs
+- Accueil : la caméra repère chaque personne qui bouge et lui associe un animal qui suit ses mouvements (détection par différence avec le fond, `js/crowd.js`).
+- Jeu des virus : jusqu'à 6 mains détectées, un curseur coloré par joueur, objectif de 24 virus (6 segments de 4), arrivée des virus plus posée au départ.
