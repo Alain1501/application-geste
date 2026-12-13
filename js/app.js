@@ -614,6 +614,21 @@
     cx.clearRect(0, 0, cv.width, cv.height);
     var hs = res.multiHandLandmarks || [];
     if (crop.w < 1) hs.forEach(function (lm) { lm.forEach(function (pt) { pt.x = crop.x0 + pt.x * crop.w; pt.y = crop.y0 + pt.y * crop.h; }); });
+    /* une même main détectée deux fois : on garde la plus sûre */
+    if (hs.length > 1) {
+      var sc = res.multiHandedness || [], bx = hs.map(function (lm, i) {
+        var x0 = 9, x1 = -9, y0 = 9, y1 = -9; lm.forEach(function (q) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); });
+        return { lm: lm, x0: x0, x1: x1, y0: y0, y1: y1, a: (x1 - x0) * (y1 - y0), s: sc[i] ? sc[i].score : 0 };
+      }).sort(function (p, q) { return q.s - p.s; }), keep = [];
+      bx.forEach(function (b) {
+        var dup = keep.some(function (k) {
+          var w = Math.min(k.x1, b.x1) - Math.max(k.x0, b.x0), h = Math.min(k.y1, b.y1) - Math.max(k.y0, b.y0);
+          return w > 0 && h > 0 && (w * h) / Math.min(k.a, b.a) > 0.3;
+        });
+        if (!dup) keep.push(b);
+      });
+      hs = keep.map(function (k) { return k.lm; });
+    }
     nHands = hs.length;
     lastHands = hs; lastHandsT = performance.now();
     if (!hs.length) return;
@@ -834,7 +849,7 @@
     if ((!src.length && now - sh.mouse.t < 2500) || (sh.kids && now - sh.mouse.t < 700)) src.push({ x: sh.mouse.x, y: sh.mouse.y });
     var used = {}, out = [], k = 1 - Math.exp(-dt * 30);
     src.forEach(function (s0) {
-      var best = null, bd = W * 0.3;
+      var best = null, bd = (src.length === 1 && gptrs.length === 1) ? 1e9 : W * 0.3;
       gptrs.forEach(function (g) { if (used[g.id]) return; var d = Math.hypot(g.x - s0.x, g.y - s0.y); if (d < bd) { bd = d; best = g; } });
       var o;
       if (best) { used[best.id] = 1; o = { id: best.id, px: best.x, py: best.y, x: best.x + (s0.x - best.x) * k, y: best.y + (s0.y - best.y) * k }; }
@@ -914,6 +929,7 @@
     xs.forEach(function (x) {
       var best = null, bd = 9;
       sh.ships.forEach(function (sp) { if (used[sp.id]) return; var d = Math.abs(sp.tx - x); if (d < bd) { bd = d; best = sp; } });
+      if (!best && xs.length === 1 && sh.ships.length === 1 && !used[sh.ships[0].id]) { best = sh.ships[0]; bd = 0; }
       if (best && bd < 0.7) { best.tx = x; best.seen = now; used[best.id] = 1; }
       else if (sh.ships.length < (sh.kids ? 5 : 2)) {
         var used2 = {}; sh.ships.forEach(function (q) { used2[q.col] = 1; });
