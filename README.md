@@ -23,5 +23,5 @@ La page ne fonctionne pas ouverte directement depuis le disque, elle doit être 
 Parcours : accueil avec miroir caméra, langue, bouclier anti-virus, 4 cartes vaccins à retourner (HPV, méningite ACWY, hépatite B, tétanos), vrai ou faux avec étoiles, question sur le carnet de santé (réponse rassurante quelle que soit la réponse), âge et nombre de doses, fin avec QR code.
 Les textes des cartes et du carnet sont dans `js/i18n2.js`. Les effets (confettis, éclats) sont dans `js/fx.js`.
 
-## Version 5 : jeu spatial (vaisseau, virus en perspective) et mode enfants à la souris
+## Version 6 : menu de 5 jeux d action (espace, ninja, taupes, briques, vol), mode enfants à la souris
 - Petit jeu de 6 virus pour calibrer la détection des mains. Touche D : affiche le rendu et la détection en images par seconde.

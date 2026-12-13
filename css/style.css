@@ -664,3 +664,13 @@ body[data-screen="shield"] .preview{display:block;left:calc(100% - 6.6rem);top:.
 .ageItemTx b{font-size:1.3rem}.ageItemTx span{font-size:1rem}.ageNote{font-size:1rem}
 .ageRow.done .ageTile{height:4.2rem;font-size:2rem}
 #s-age:has(.ageRow.done) .ageTitle{margin-bottom:.3rem;font-size:1.8rem}}
+
+/* Menu des jeux */
+.gameMenu{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:5rem 3rem 3rem}
+.gameMenu[hidden]{display:none}
+.gameGrid{display:flex;gap:1.4rem;width:100%;justify-content:center;flex-wrap:wrap}
+.gameTile{flex:0 0 17%;aspect-ratio:1/1.05;border:2px solid rgba(255,255,255,.25);border-bottom:.45rem solid var(--a);border-radius:1.6rem;background:rgba(255,255,255,.1);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;cursor:pointer;animation:pop .4s var(--spring) backwards;animation-delay:calc(var(--i)*60ms)}
+.gameTile i{font-style:normal;font-family:var(--emoji);font-size:4.6rem;line-height:1}
+.gameTile span{font-size:1.7rem;font-weight:900}
+.gameTile.dwelling,.gameTile:hover{background:rgba(255,255,255,.22)}
+@media (orientation:portrait){.gameTile{flex:0 0 42%}.gameTile i{font-size:3.4rem}.gameTile span{font-size:1.3rem}.gameMenu{padding:5rem 1rem 3rem}}

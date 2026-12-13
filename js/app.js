@@ -35,7 +35,7 @@
     quizTitle: 'quizTitle', carnetQ: 'carnetQ', carnetYes: 'carnetYes', carnetMaybe: 'carnetMaybe', carnetNo: 'carnetNo', carnetOk: 'carnetOk',
     carnetL1: 'carnetL1', carnetL2: 'carnetL2', carnetL3: 'carnetL3', lblCarnetCont: 'cont', lblAgeCont: 'cont', ageTitle: 'ageQ',
     endTitle: 'endTitle', endThanks: 'endThanks', endTeam: 'endTeam', endC1: 'carnetL1', endC2: 'carnetL2', lblRestart: 'restart', qrText: 'endQr',
-    lblSkip: 'skip', lblShieldCont: 'cont', shieldTitle: 'spaceTitle', shieldDone: 'shieldDone' };
+    lblSkip: 'skip', lblShieldCont: 'cont', shieldTitle: 'menuTitle', shieldDone: 'shieldDone' };
   function setTexts() {
     for (var id in TEXT_IDS) { var el = $(id); if (el) el.textContent = T(TEXT_IDS[id]); }
     /* parties dynamiques */
@@ -389,6 +389,7 @@
       if (state.returnTo) { var r = state.returnTo; state.returnTo = null; show(r, true); }
       else { setPetals(1); state.q = 0; show('shield'); }
     } else if (a === 'changeLang') { state.returnTo = state.screen; show('lang'); }
+    else if (a === 'game') startGameId(el.getAttribute('data-game'));
     else if (a === 'skip') leaveShield();
     else if (a === 'flip') flip(el);
     else if (a === 'cardsNext') toQuiz();
@@ -668,7 +669,7 @@
 
   /* ---------- Jeu spatial : vaisseau, virus qui arrivent en perspective ---------- */
   var SPACE_GOAL = 12, SHIP_COLS = ['#38bdf8', '#f472b6', '#facc15', '#4ade80', '#fb923c'];
-  var sh = { on: false, kids: false, t0: 0, last: 0, W: 0, H: 0, ships: [], bullets: [], enemies: [], stars: [], fx: [], score: 0, kills: 0, level: 1, lives: 5, spawn: 0, doneAt: 0, overAt: 0, bannerAt: 0, nid: 1, keys: { l: 0, r: 0 }, mouse: { x: -999, y: -999, t: 0 }, test: null };
+  var sh = { game: 'menu', gobj: null, on: false, kids: false, t0: 0, last: 0, W: 0, H: 0, ships: [], bullets: [], enemies: [], stars: [], fx: [], score: 0, kills: 0, level: 1, lives: 5, spawn: 0, doneAt: 0, overAt: 0, bannerAt: 0, nid: 1, keys: { l: 0, r: 0 }, mouse: { x: -999, y: -999, t: 0 }, test: null };
   var shCanvas = $('shieldCanvas'), shCtx = shCanvas.getContext('2d');
   var EMO_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
   var spriteCache = {};
@@ -684,15 +685,120 @@
     sh.spawn = 1.2; sh.doneAt = 0; sh.overAt = 0; sh.bannerAt = 0;
     sh.t0 = sh.last = performance.now();
   }
+  function buildMenu() {
+    var g = $('gameGrid'); g.innerHTML = '';
+    window.GAME_LIST.forEach(function (it, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'gameTile';
+      b.style.setProperty('--a', COLS[i % 6]); b.style.setProperty('--i', i);
+      b.setAttribute('data-dwell', ''); b.setAttribute('data-act', 'game'); b.setAttribute('data-game', it.id);
+      b.innerHTML = '<i>' + it.e + '</i><span>' + T(it.k) + '</span>'; g.appendChild(b);
+    });
+    dzT = -1e9;
+  }
+  function showMenu() {
+    sh.game = 'menu'; sh.gobj = null; sh.overAt = 0; sh.doneAt = 0;
+    buildMenu(); $('gameMenu').hidden = false; $('shieldDone').hidden = true; $('btnShieldCont').hidden = true;
+    $('shieldTitle').hidden = false; $('shieldTitle').textContent = T('menuTitle'); $('shieldTitle').setAttribute('dir', isRtl(state.lang) ? 'rtl' : 'ltr');
+    $('btnSkip').hidden = sh.kids; $('btnQuitKids').hidden = !sh.kids; dzT = -1e9;
+  }
   function renderShield() {
-    $('shieldDone').hidden = true; $('shieldTitle').hidden = sh.kids; $('btnShieldCont').hidden = true;
-    $('btnSkip').hidden = sh.kids; $('btnQuitKids').hidden = !sh.kids;
     var st = $('stage');
     sh.W = st.clientWidth; sh.H = st.clientHeight;
     shCanvas.width = sh.W; shCanvas.height = sh.H;
     sh.stars = []; for (var i = 0; i < 120; i++) sh.stars.push({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() });
-    resetSpace();
+    resetSpace(); showMenu();
     requestAnimationFrame(shieldLoop);
+  }
+  function startGameId(id) {
+    Snd.start(); $('gameMenu').hidden = true; dzT = -1e9;
+    sh.game = id; resetSpace(); sh.t0 = performance.now();
+    $('shieldTitle').hidden = sh.kids || id !== 'space'; $('shieldTitle').textContent = T('spaceTitle');
+    $('shieldDone').hidden = true; $('btnShieldCont').hidden = true;
+    sh.gobj = null; sh.gt = 0;
+    if (id !== 'space') sh.gobj = window.Games[id](genv);
+  }
+  var genv = {
+    get W() { return sh.W; }, get H() { return sh.H; }, get base() { return Math.min(sh.W, sh.H); }, get kids() { return sh.kids; },
+    level: function () { return sh.kids ? sh.level : 1 + Math.floor(sh.kills / 5); }, P: [], sprite: sprite,
+    hit: function (x, y) {
+      var sr = $('stage').getBoundingClientRect(); sh.kills++; sh.score += 10 * sh.level;
+      FX.burst(x + sr.left, y + sr.top, { count: 14, colors: ['#8ee3ff', '#fff', '#ffd800'], size: 0.8 }); Snd.pop(1 + (sh.kills % 6));
+      sh.fx.push({ x: x, y: y, r: Math.min(sh.W, sh.H) * 0.07, t: performance.now(), c: '140,200,255' });
+      if (sh.kids && sh.kills % 10 === 0) { sh.level++; sh.bannerAt = performance.now(); Snd.good(); }
+    },
+    bounce: function (x, y) { Snd.select(); },
+    lose: function (x, y) {
+      Snd.bad(); sh.fx.push({ x: x, y: y, r: Math.min(sh.W, sh.H) * 0.09, t: performance.now(), c: '255,80,80' });
+      if (sh.kids && !sh.overAt) { sh.lives--; if (sh.lives <= 0) { sh.lives = 0; sh.overAt = performance.now(); } }
+    },
+    miss: function (x, y) { if (sh.kids && !sh.overAt) { sh.lives--; Snd.bad(); if (sh.lives <= 0) { sh.lives = 0; sh.overAt = performance.now(); } } }
+  };
+  /* pointeurs : bout de l'index de chaque main, plus la souris */
+  var gptrs = [], gpid = 1;
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function gamePointers(now, dt) {
+    var src = [], z = C.zone, W = sh.W, H = sh.H;
+    if (sh.test && sh.test.length && typeof sh.test[0] === 'object') sh.test.forEach(function (t) { src.push({ x: t.x * W, y: t.y * H }); });
+    else if (!sh.test && lastHands.length && now - lastHandsT < 350) {
+      lastHands.slice(0, sh.kids ? 4 : 2).forEach(function (lm) {
+        src.push({ x: clamp01(((1 - lm[8].x) - z.x0) / (z.x1 - z.x0)) * W, y: clamp01((lm[8].y - z.y0) / (z.y1 - z.y0)) * H });
+      });
+    }
+    if ((!src.length && now - sh.mouse.t < 2500) || (sh.kids && now - sh.mouse.t < 700)) src.push({ x: sh.mouse.x, y: sh.mouse.y });
+    var used = {}, out = [], k = 1 - Math.exp(-dt * 30);
+    src.forEach(function (s0) {
+      var best = null, bd = W * 0.3;
+      gptrs.forEach(function (g) { if (used[g.id]) return; var d = Math.hypot(g.x - s0.x, g.y - s0.y); if (d < bd) { bd = d; best = g; } });
+      var o;
+      if (best) { used[best.id] = 1; o = { id: best.id, px: best.x, py: best.y, x: best.x + (s0.x - best.x) * k, y: best.y + (s0.y - best.y) * k }; }
+      else o = { id: gpid++, px: s0.x, py: s0.y, x: s0.x, y: s0.y };
+      o.vx = (o.x - o.px) / Math.max(dt, 0.001); o.vy = (o.y - o.py) / Math.max(dt, 0.001); out.push(o);
+    });
+    gptrs = out; genv.P = out;
+  }
+  function gameFrame(now, dt) {
+    var W = sh.W, H = sh.H, base = Math.min(W, H), c = shCtx, i, cx = W / 2;
+    var sr = $('stage').getBoundingClientRect();
+    gamePointers(now, dt);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#02030f'); g.addColorStop(0.5, '#0b1240'); g.addColorStop(1, '#2a0f55');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    for (i = 0; i < sh.stars.length; i++) {
+      var st = sh.stars[i]; st.z -= dt * 0.04; if (st.z <= 0.02) { st.z = 1; st.x = Math.random() * 2 - 1; st.y = Math.random() * 2 - 1; }
+      c.fillStyle = 'rgba(210,225,255,' + (0.9 - st.z * 0.6) + ')'; var q = 1 + (1 - st.z) * 2; c.fillRect(cx + st.x * W * 0.5, H / 2 + st.y * H * 0.5, q, q);
+    }
+    if (sh.game === 'menu') {
+      /* curseurs visibles pour viser les vignettes */
+      return;
+    }
+    var over = sh.kids && sh.overAt, done = !sh.kids && sh.doneAt;
+    if (over && now - sh.overAt > 5500) { showMenu(); return; }
+    try {
+      if (!over && !done) sh.gobj.update(Math.min(dt, 0.05), now);
+      sh.gobj.draw(c, now);
+      for (i = sh.fx.length - 1; i >= 0; i--) {
+        var ef = sh.fx[i], p = (now - ef.t) / 450; if (p >= 1) { sh.fx.splice(i, 1); continue; }
+        c.beginPath(); c.arc(ef.x, ef.y, ef.r * (1 + p * 1.8), 0, 6.3); c.lineWidth = base * 0.01 * (1 - p) + 1; c.strokeStyle = 'rgba(' + ef.c + ',' + (0.9 * (1 - p)) + ')'; c.stroke();
+      }
+      genv.P.forEach(function (pp, k) { c.beginPath(); c.arc(pp.x, pp.y, base * 0.018, 0, 6.3); c.fillStyle = SHIP_COLS[k % 5]; c.globalAlpha = 0.85; c.fill(); c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); });
+      c.textBaseline = 'middle';
+      if (sh.kids) {
+        c.textAlign = 'left'; c.font = '900 ' + Math.round(base * 0.045) + 'px Helvetica, Arial, sans-serif'; c.fillStyle = '#fff';
+        c.fillText('Niveau ' + sh.level + '   ★ ' + sh.score, W * 0.03, H * 0.07);
+        c.textAlign = 'right'; c.font = Math.round(base * 0.045) + 'px ' + EMO_FONT; c.fillText('❤️'.repeat(sh.lives), W * 0.97, H * 0.07);
+        if (now - sh.bannerAt < 1600) { var ba = 1 - (now - sh.bannerAt) / 1600; c.globalAlpha = Math.min(1, ba * 2); c.textAlign = 'center'; c.font = '900 ' + Math.round(base * 0.12) + 'px Helvetica, Arial, sans-serif'; c.fillStyle = '#ffd800'; c.fillText('NIVEAU ' + sh.level, cx, H * 0.4); c.globalAlpha = 1; }
+        if (over) { c.fillStyle = 'rgba(2,3,15,.6)'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '900 ' + Math.round(base * 0.09) + 'px Helvetica, Arial, sans-serif'; c.fillText('Niveau ' + sh.level + '  ·  ★ ' + sh.score, cx, H * 0.45); }
+      } else if (!done) {
+        var bw = W * 0.34, bx = cx - bw / 2, byy = H * 0.955;
+        c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(bx, byy, bw, 10); c.fillStyle = '#4ade80'; c.fillRect(bx, byy, bw * Math.min(1, sh.kills / SPACE_GOAL), 10);
+        if (!genv.P.length) { c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = Math.round(base * 0.09) + 'px ' + EMO_FONT; c.fillText('🖐️', cx, H * 0.5); }
+      }
+    } catch (err) { if (window.console) console.error(err); }
+    if (!sh.kids && !sh.doneAt && sh.kills >= SPACE_GOAL) {
+      sh.doneAt = now; Snd.shield(); $('shieldTitle').hidden = true; $('shieldDone').hidden = false; $('btnShieldCont').hidden = false; startLock();
+      FX.confetti(W / 2 + sr.left, H * 0.5 + sr.top, 100, 1.6); FX.emojis(W / 2 + sr.left, H * 0.5 + sr.top, ['🚀', '⭐', '✨', '💙'], 12);
+    }
+    if (!sh.kids && ((sh.doneAt && now - sh.doneAt > 9000) || now - sh.t0 > 80000)) leaveShield();
   }
   function leaveShield() { sh.on = false; setPetals(2); state.q = 0; show('cards'); }
   function startKids() { sh.kids = true; Snd.start(); show('shield'); }
@@ -742,6 +848,7 @@
     if (!sh.on || state.screen !== 'shield') return;
     requestAnimationFrame(shieldLoop);
     var dt = Math.min(0.06, Math.max(0, (now - sh.last) / 1000)); sh.last = now;
+    if (sh.game !== 'space') { gameFrame(now, dt); return; }
     var W = sh.W, H = sh.H, base = Math.min(W, H), sr = $('stage').getBoundingClientRect(), L = sh.level, i, j;
     var over = sh.kids && sh.overAt, done = !sh.kids && sh.doneAt;
     if (over && now - sh.overAt > 5500) { resetSpace(); over = 0; }
