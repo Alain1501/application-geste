@@ -439,7 +439,7 @@
 
   function clearDwell() {
     if (dwell.el) { dwell.el.classList.remove('aim'); dwell.el.style.removeProperty('--p'); dwell.el.style.removeProperty('--rx'); dwell.el.style.removeProperty('--ry'); }
-    dwell.el = null; cProg.style.strokeDashoffset = RING;
+    dwell.el = null; dwellPct = 0; cProg.style.strokeDashoffset = RING;
   }
 
   var disp = { x: -200, y: -200 }, lastT = 0, wasActive = false;
@@ -497,6 +497,52 @@
       if (fps < 40) { slowRuns++; if (slowRuns >= 2) document.body.classList.add('lite'); } else slowRuns = 0;
     }
   }
+
+  /* ---------- Curseur main : la main du joueur, doigt par doigt ---------- */
+  var hcv = $('handCv'), hcx = hcv.getContext('2d'), dwellPct = 0, primary = null, handDrawn = false;
+  var FING = [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20], [1, 2, 3, 4]];
+  function sizeHandCv() { hcv.width = window.innerWidth; hcv.height = window.innerHeight; }
+  sizeHandCv(); window.addEventListener('resize', sizeHandCv);
+  function drawHand(lm, ax, ay, fill, pr, isPrimary) {
+    var ar = (video && video.videoWidth) ? video.videoWidth / video.videoHeight : 1.33, sgn = C.flip ? 1 : -1;
+    var palm = Math.hypot((lm[0].x - lm[9].x) * ar, lm[0].y - lm[9].y) || 0.1, sc = (remPx() * 4.8) * (1 - 0.1 * pr) / palm;
+    var P = lm.map(function (q) { return { x: ax + sgn * (q.x - lm[8].x) * ar * sc, y: ay + (q.y - lm[8].y) * sc }; });
+    var fw = palm * sc * 0.2, ow = Math.max(3, fw * 0.24), c = hcx, i, f;
+    c.globalAlpha = 0.93; c.lineCap = 'round'; c.lineJoin = 'round';
+    function palmPath() { c.beginPath(); [0, 1, 5, 9, 13, 17].forEach(function (k, j) { j ? c.lineTo(P[k].x, P[k].y) : c.moveTo(P[k].x, P[k].y); }); c.closePath(); }
+    function fingerPath(ch, from) { c.beginPath(); c.moveTo(P[ch[from]].x, P[ch[from]].y); for (var k = from + 1; k < ch.length; k++) c.lineTo(P[ch[k]].x, P[ch[k]].y); }
+    /* contour sombre puis remplissage clair : un seul « autocollant » sans traits qui se chevauchent */
+    c.strokeStyle = c.fillStyle = '#2a1a66';
+    c.lineWidth = fw + ow * 2; palmPath(); c.fill(); c.lineWidth = ow * 2; c.stroke();
+    for (f = 0; f < 5; f++) { fingerPath(FING[f], 0); c.lineWidth = fw + ow * 2; c.stroke(); }
+    c.strokeStyle = c.fillStyle = fill;
+    c.lineWidth = 1; palmPath(); c.fill();
+    c.lineWidth = fw * 1.0; for (f = 0; f < 5; f++) { fingerPath(FING[f], 0); c.stroke(); }
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = fw * 0.32;
+    for (f = 0; f < 5; f++) { fingerPath(FING[f], 0); c.stroke(); }
+    /* bout de l'index : point de visée et progression de la sélection */
+    var t = P[8], rr = fw * 0.95;
+    c.beginPath(); c.arc(t.x, t.y, fw * 0.28, 0, 6.3); c.fillStyle = '#6d28d9'; c.fill();
+    if (isPrimary) {
+      c.lineWidth = Math.max(5, fw * 0.3); c.strokeStyle = 'rgba(109,40,217,.35)'; c.beginPath(); c.arc(t.x, t.y, rr, 0, 6.3); c.stroke();
+      if (pr > 0) { c.strokeStyle = '#ff8a1f'; c.beginPath(); c.arc(t.x, t.y, rr, -Math.PI / 2, -Math.PI / 2 + pr * 6.2832); c.stroke(); }
+    }
+  }
+  var HCOL = ['#ffffff', '#fbcfe8', '#fef08a', '#bbf7d0', '#bae6fd'];
+  function paintHands(now, active, dx, dy) {
+    var show = active && ptr.src === 'hand' && lastHands.length && now - lastHandsT < 350, k;
+    if (!show) { if (handDrawn) { hcx.clearRect(0, 0, hcv.width, hcv.height); handDrawn = false; } return false; }
+    hcx.clearRect(0, 0, hcv.width, hcv.height); handDrawn = true;
+    var z = C.zone, inGame = state.screen === 'shield' && sh.game !== 'menu', sr = inGame ? $('stage').getBoundingClientRect() : null;
+    lastHands.forEach(function (lm, i) {
+      var ax, ay, pr = 0, isP = false;
+      if (inGame && genv.P[i]) { ax = sr.left + genv.P[i].x; ay = sr.top + genv.P[i].y; }
+      else if (lm === primary) { ax = dx; ay = dy; isP = true; pr = dwellPct; }
+      else { ax = clamp01((hx(lm[8]) - z.x0) / (z.x1 - z.x0)) * window.innerWidth; ay = clamp01((lm[8].y - z.y0) / (z.y1 - z.y0)) * window.innerHeight; }
+      drawHand(lm, ax, ay, HCOL[i % 5], pr, isP || (inGame && i === 0));
+    });
+    return true;
+  }
   var dbgN = 0, dbgT = 0, dbgF0 = 0;
   function tick(now) {
     requestAnimationFrame(tick);
@@ -510,7 +556,8 @@
     }
     if (C.mouseAsHand && ptr.src === 'mouse') ptr.seen = now;
     var active = ptr.has && (now - ptr.seen) < C.handLostMs;
-    cursor.classList.toggle('on', active);
+    var drawn = paintHands(now, active, disp.x, disp.y);
+    cursor.classList.toggle('on', active && !drawn);
     spot.classList.toggle('on', active && state.screen !== 'shield');
     if (active) {
       lastActivity = now;
@@ -563,7 +610,7 @@
       var br = dwell.el.getBoundingClientRect();
       dwell.el.style.setProperty('--rx', Math.max(-0.5, Math.min(0.5, (disp.x - br.left) / br.width - 0.5)).toFixed(3));
       dwell.el.style.setProperty('--ry', Math.max(-0.5, Math.min(0.5, (disp.y - br.top) / br.height - 0.5)).toFixed(3));
-      cProg.style.strokeDashoffset = RING * (1 - pr);
+      cProg.style.strokeDashoffset = RING * (1 - pr); dwellPct = pr;
       if (pr >= 1) { var el = dwell.el; clearDwell(); dwell.locked = el; dwell.lockedAt = now; el.click(); }
     }
   }
@@ -639,7 +686,7 @@
       cx.fillStyle = '#fff';
       lm.forEach(function (pt) { cx.beginPath(); cx.arc(pt.x * cv.width, pt.y * cv.height, 3, 0, 6.3); cx.fill(); });
     });
-    cx.fillStyle = '#2563eb'; cx.beginPath(); cx.arc(best[8].x * cv.width, best[8].y * cv.height, 8, 0, 6.3); cx.fill();
+    primary = best; cx.fillStyle = '#2563eb'; cx.beginPath(); cx.arc(best[8].x * cv.width, best[8].y * cv.height, 8, 0, 6.3); cx.fill();
     if (bs < 0.025) return;
     var z = C.zone, tip = best[8], now = performance.now();
     var nx = (hx(tip) - z.x0) / (z.x1 - z.x0), ny = (tip.y - z.y0) / (z.y1 - z.y0);
@@ -883,7 +930,7 @@
         c.beginPath(); c.arc(ef.x, ef.y, ef.r * (1 + p * 1.8), 0, 6.3); c.lineWidth = base * 0.01 * (1 - p) + 1; c.strokeStyle = 'rgba(' + ef.c + ',' + (0.9 * (1 - p)) + ')'; c.stroke();
       }
       drawMsg(c, now);
-      genv.P.forEach(function (pp, k) { c.beginPath(); c.arc(pp.x, pp.y, base * 0.018, 0, 6.3); c.fillStyle = SHIP_COLS[k % 5]; c.globalAlpha = 0.85; c.fill(); c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); });
+      genv.P.forEach(function (pp, k) { if (handDrawn && lastHands[k]) return; c.beginPath(); c.arc(pp.x, pp.y, base * 0.018, 0, 6.3); c.fillStyle = SHIP_COLS[k % 5]; c.globalAlpha = 0.85; c.fill(); c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); });
       c.textBaseline = 'middle';
       if (sh.kids) {
         c.textAlign = 'left'; c.font = '900 ' + Math.round(base * 0.045) + 'px Helvetica, Arial, sans-serif'; c.fillStyle = '#fff';
@@ -1111,6 +1158,7 @@
   /* Accès pour les tests */
   window.__geste = {
     state: state, show: show, startGame: startGame, act: act, sh: sh,
+    setHands: function (arr, x, y) { lastHands = arr; lastHandsT = performance.now(); primary = arr[0]; ptr.x = x; ptr.y = y; ptr.has = true; ptr.seen = performance.now(); ptr.src = 'hand'; },
     setPointer: function (x, y) { ptr.x = x; ptr.y = y; ptr.has = true; ptr.seen = performance.now(); ptr.src = 'hand'; }
   };
 })();
