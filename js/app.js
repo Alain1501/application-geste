@@ -99,7 +99,6 @@
     sh.on = (name === 'shield');
     if (hands) { try { hands.setOptions({ maxNumHands: 2 }); } catch (e) {} }
     Snd.whoosh();
-    shock();
     startLock();
     if (keep) { setTexts(); return; }
     if (name === 'lang') renderLangTexts(tickLang());
@@ -320,25 +319,38 @@
     });
     $('ageResult').hidden = true;
   }
+  /* Synthèse de l'âge : les 4 vaccins, d'après le site (HPV, méningite ACWY, hépatite B, tétanos) */
+  function ageLines(a) {
+    var hpv = a <= 14 ? 'ageExp2' : 'ageExp3';
+    return [
+      { e: '🧬', c: '#6d28d9', t: 'c1t', h: a <= 14 ? 'doses2' : 'doses3', x: hpv },
+      { e: '🧠', c: '#2563eb', t: 'c2t', h: null, x: a <= 14 ? 'c2b' : 'c3b' },
+      { e: '🩸', c: '#15803d', t: 'c3t', h: null, x: 'c3a' },
+      { e: '🩹', c: '#be163a', t: 'c4t', h: null, x: 'c4b' }
+    ];
+  }
   function textsDose() {
-    var doses = state.age <= 14 ? 2 : 3;
-    $('doseCount').textContent = T(doses === 2 ? 'doses2' : 'doses3');
-    $('doseExplain').textContent = T(doses === 2 ? 'ageExp2' : 'ageExp3');
+    var g = $('ageGrid'); g.innerHTML = '';
+    ageLines(state.age).forEach(function (l, i) {
+      var d = document.createElement('div'); d.className = 'ageItem'; d.style.setProperty('--c', l.c); d.style.setProperty('--i', i);
+      var em = document.createElement('i'); em.textContent = l.e; d.appendChild(em);
+      var tx = document.createElement('div'); tx.className = 'ageItemTx';
+      var t = document.createElement('b'); t.textContent = T(l.t) + (l.h ? ' · ' + T(l.h) : ''); tx.appendChild(t);
+      var x = document.createElement('span'); x.textContent = T(l.x); tx.appendChild(x);
+      d.appendChild(tx); g.appendChild(d);
+    });
+    $('ageNote').textContent = T('carnetL3');
   }
   function chooseAge(a, el) {
     state.age = a; Snd.select();
-    var doses = a <= 14 ? 2 : 3;
     Array.prototype.forEach.call($('ageRow').children, function (b) {
       b.classList.toggle('sel', parseInt(b.getAttribute('data-age'), 10) === a);
     });
     $('ageRow').classList.add('done');
-    var dots = $('doseDots'); dots.innerHTML = '';
-    for (var i = 0; i < doses; i++) { var d = document.createElement('i'); d.textContent = '💉'; d.style.setProperty('--i', i); dots.appendChild(d); }
     textsDose();
     $('ageResult').hidden = false;
     setPetals(6);
     var c = center(el); FX.burst(c.x, c.y, { count: 30 });
-    setTimeout(function () { var r = dots.getBoundingClientRect(); for (var k = 0; k < doses; k++) (function (k) { setTimeout(function () { FX.burst(r.left + (k + 0.5) * r.width / doses, r.top + r.height / 2, { count: 14, colors: ['#2563eb', '#16a34a', '#ffd800'] }); }, 200 + k * 350); })(k); }, 0);
     startLock();
     clearTimeout(feedbackTimer);
     feedbackTimer = setTimeout(function () { show('end'); }, C.feedbackAutoMs + 4000);
@@ -479,7 +491,7 @@
       var dtm = Math.min(0.05, (now - (lastT || now)) / 1000);
       var m = magnetTarget(), tx = m ? m.x : ptr.x, ty = m ? m.y : ptr.y;
       if (!wasActive) { disp.x = ptr.x; disp.y = ptr.y; }
-      var kk = 1 - Math.exp(-dtm * (m ? 13 : 24));
+      var kk = 1 - Math.exp(-dtm * (m ? 14 : 34));
       disp.x += (tx - disp.x) * kk; disp.y += (ty - disp.y) * kk;
       cursor.style.transform = 'translate3d(' + disp.x.toFixed(1) + 'px,' + disp.y.toFixed(1) + 'px,0)';
       spot.style.transform = 'translate3d(' + disp.x.toFixed(1) + 'px,' + disp.y.toFixed(1) + 'px,0)';
@@ -559,7 +571,7 @@
   function initHands() {
     if (typeof window.Hands === 'undefined') { setMsg('Bibliothèque de détection introuvable'); return; }
     hands = new window.Hands({ locateFile: function (f) { return 'vendor/hands/' + f; } });
-    hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
+    hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.4 });
     hands.onResults(onResults);
   }
 

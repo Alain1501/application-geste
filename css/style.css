@@ -609,7 +609,6 @@ html,body{height:100%;height:100dvh}
 .spot{width:30rem;height:30rem;margin:-15rem 0 0 -15rem}
 .shock{box-shadow:none;border-width:.5rem}
 @keyframes screenIn{from{opacity:0;transform:translateY(1.5rem) scale(.97)}to{opacity:1;transform:none}}
-.screen{will-change:opacity,transform}
 /* mode allégé automatique (ordinateur lent) */
 body.lite .rays,body.lite .floaters,body.lite .spot,body.lite .vig,body.lite .shock,body.lite .bg i{display:none}
 body.lite *{animation-duration:.01ms !important;animation-iteration-count:1 !important}
@@ -619,3 +618,31 @@ body.lite .btnPulse,body.lite .contBtn{animation:none !important}
 
 
 .dbg{position:fixed;left:.8rem;bottom:3.6rem;z-index:60;background:rgba(0,0,0,.72);color:#9fffb0;font:700 1rem/1.35 ui-monospace,Menlo,monospace;padding:.5rem .8rem;border-radius:.5rem;white-space:pre}
+
+/* Synthèse de l'âge : 4 vaccins */
+.ageResult{flex-direction:column;align-items:stretch;gap:.9rem;padding:1rem 1.4rem}
+.ageGrid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;width:100%}
+.ageItem{display:flex;align-items:center;gap:1rem;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:1.2rem;padding:.7rem 1rem;animation:pop .45s var(--spring) backwards;animation-delay:calc(var(--i) * 90ms)}
+.ageItem i{font-style:normal;font-family:var(--emoji);font-size:3.2rem;line-height:1;flex:0 0 auto}
+.ageItemTx{display:flex;flex-direction:column;gap:.15rem;min-width:0;text-align:start}
+.ageItemTx b{font-size:1.5rem;font-weight:900;color:#fff}
+.ageItemTx span{font-size:1.15rem;line-height:1.25;color:#e6edff;font-weight:600}
+.ageNote{margin:0;text-align:center;font-size:1.15rem;font-weight:700;color:#bff7d2}
+.ageResult .contBtn{align-self:center}
+@media (orientation:portrait){
+  .ageGrid{grid-template-columns:1fr;gap:.5rem}
+  .ageItem{padding:.45rem .8rem}.ageItem i{font-size:2.4rem}
+  .ageItemTx b{font-size:1.25rem}.ageItemTx span{font-size:1rem}
+  .ageNote{font-size:1rem}
+  #s-age .ageTitle{font-size:1.7rem}
+  #s-age .ageResult{padding:.6rem .8rem}
+}
+.ageRow.done .ageTile{height:5.6rem;font-size:2.4rem;flex-direction:row;gap:.5rem}
+.ageRow.done .ageTile small{font-size:1rem}
+#s-age:has(.ageRow.done) .ageTitle{margin-bottom:.6rem;font-size:2.1rem}
+@media (orientation:portrait){.ageRow.done .ageTile{height:4rem;font-size:1.8rem}}
+
+/* Transitions légères : opacité seule, pas de calque géant permanent */
+@keyframes screenIn{from{opacity:0}to{opacity:1}}
+.screen{animation-duration:.22s !important}
+.shock{display:none}
