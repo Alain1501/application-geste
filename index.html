@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#050a1c">
 <link rel="icon" type="image/png" href="img/EMV.png">
-<link rel="stylesheet" href="css/style.css?v=23">
+<link rel="stylesheet" href="css/style.css?v=24">
 </head>
 <body data-screen="attract">
 
@@ -45,6 +45,7 @@
     <span class="orbit o3" aria-hidden="true">🩺</span>
     <span class="orbit o4" aria-hidden="true">⭐</span>
     <div class="waveHand" aria-hidden="true">🖐️</div>
+    <button type="button" class="kidsBtn" id="btnKids" title="Mode jeu : à activer à la souris">🎮 Mode jeu (souris)</button>
   </section>
 
   <!-- 2. Choix de la langue -->
@@ -56,10 +57,9 @@
 
   <!-- 3. Bouclier anti-virus -->
   <section class="screen" id="s-shield">
-    <video id="shieldVideo" playsinline muted></video>
-    <div class="shieldVeil"></div>
     <canvas id="shieldCanvas"></canvas>
     <div class="shieldBar" id="shieldTitle"></div>
+    <button type="button" class="kidsQuit" id="btnQuitKids" hidden>✕ Quitter le mode jeu</button>
     <div class="shieldBar shieldDone" id="shieldDone" hidden></div>
     <button type="button" class="contBtn skipBtn" id="btnSkip" data-dwell data-dwell-ms="1600" data-act="skip"><span id="lblSkip">Passer</span></button>
     <button type="button" class="contBtn big shieldCont" id="btnShieldCont" data-dwell data-dwell-ms="900" data-act="skip" hidden><span id="lblShieldCont">Continuer</span> <b>➜</b></button>
@@ -206,14 +206,15 @@
   <p class="stHelp">Touches. S réglages, F plein écran, Échap accueil, M souris comme main, N son. Le son démarre après un premier clic ou une touche.</p>
 </aside>
 
-<script src="js/config.js?v=23"></script>
-<script src="js/i18n.js?v=23"></script>
-<script src="js/i18n2.js?v=23"></script>
-<script src="js/i18n3.js?v=23"></script>
+<script src="js/config.js?v=24"></script>
+<script src="js/i18n.js?v=24"></script>
+<script src="js/i18n2.js?v=24"></script>
+<script src="js/i18n3.js?v=24"></script>
+<script src="js/i18n4.js?v=24"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/hands/hands.js"></script>
-<script src="js/fx.js?v=23"></script>
-<script src="js/sound.js?v=23"></script>
-<script src="js/app.js?v=23"></script>
+<script src="js/fx.js?v=24"></script>
+<script src="js/sound.js?v=24"></script>
+<script src="js/app.js?v=24"></script>
 </body>
 </html>
