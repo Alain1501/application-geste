@@ -26,3 +26,8 @@ Les textes des cartes et du carnet sont dans `js/i18n2.js`. Les effets (confetti
 ## Version 4 : accueil « miroir des animaux » et jeu à plusieurs
 - Accueil : la caméra repère chaque personne qui bouge et lui associe un animal qui suit ses mouvements (détection par différence avec le fond, `js/crowd.js`).
 - Jeu des virus : jusqu'à 6 mains détectées, un curseur coloré par joueur, objectif de 24 virus (6 segments de 4), arrivée des virus plus posée au départ.
+
+## Application Mac
+- Dossier `mac-app/` : application Electron (serveur local intégré, plein écran, caméra, fonctionne sans internet).
+- Construction automatique sur GitHub (onglet Actions, « Application Mac », ou en poussant une étiquette `mac-vX`). Les fichiers `.dmg` sont ensuite sur la page Releases.
+- Secours : `Lancer-Mac.command` ouvre le jeu en plein écran dans Chrome.
