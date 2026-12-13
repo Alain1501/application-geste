@@ -23,11 +23,5 @@ La page ne fonctionne pas ouverte directement depuis le disque, elle doit être 
 Parcours : accueil avec miroir caméra, langue, bouclier anti-virus, 4 cartes vaccins à retourner (HPV, méningite ACWY, hépatite B, tétanos), vrai ou faux avec étoiles, question sur le carnet de santé (réponse rassurante quelle que soit la réponse), âge et nombre de doses, fin avec QR code.
 Les textes des cartes et du carnet sont dans `js/i18n2.js`. Les effets (confettis, éclats) sont dans `js/fx.js`.
 
-## Version 4 : accueil « miroir des animaux » et jeu à plusieurs
-- Accueil : la caméra repère chaque personne qui bouge et lui associe un animal qui suit ses mouvements (détection par différence avec le fond, `js/crowd.js`).
-- Jeu des virus : jusqu'à 6 mains détectées, un curseur coloré par joueur, objectif de 24 virus (6 segments de 4), arrivée des virus plus posée au départ.
-
-## Application Mac
-- Dossier `mac-app/` : application Electron (serveur local intégré, plein écran, caméra, fonctionne sans internet).
-- Construction automatique sur GitHub (onglet Actions, « Application Mac », ou en poussant une étiquette `mac-vX`). Les fichiers `.dmg` sont ensuite sur la page Releases.
-- Secours : `Lancer-Mac.command` ouvre le jeu en plein écran dans Chrome.
+## Version 4 : jeu de virus de calibration
+- Petit jeu de 6 virus pour calibrer la détection des mains. Touche D : affiche le rendu et la détection en images par seconde.
