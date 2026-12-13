@@ -18,4 +18,4 @@ am:["ጨዋታ ይምረጡ","ጠፈር","ኒንጃ","ምት","ጡቦች","በ�
 ku:["Lîstikek hilbijêrin","Fezayê","Ninja","Kurmik","Kerpîç","Firîn"]};
 N.mo=N.ro;
 var K=["menuTitle","gSpace","gNinja","gWhack","gBrick","gFlap"];
-for(var l in N){if(!window.STR[l])continue;for(var i=0;i<K.length;i++)window.STR[l][K[i]]=N[l][i];}})();
+for(var l in N){if(!window.STR[l])continue;window.STR[l].gPong='Pong';for(var i=0;i<K.length;i++)window.STR[l][K[i]]=N[l][i];}})();

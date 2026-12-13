@@ -209,6 +209,45 @@
     };
   };
 
+
+  /* ---------- Pong : une main = une raquette, deux joueurs possibles ---------- */
+  G.pong = function (env) {
+    var ball = null, pl = { y: 0.5 }, pr = { y: 0.5 }, aiY = 0.5, ph = 0.2;
+    function serve(dir) { var sp = env.H * (0.7 + 0.04 * env.level()); ball = { x: env.W / 2, y: env.H * (0.3 + Math.random() * 0.4), vx: dir * sp, vy: sp * rnd(-0.4, 0.4), wait: 0.8, r: env.base * 0.025 }; }
+    serve(Math.random() < 0.5 ? -1 : 1);
+    return {
+      update: function (dt, now) {
+        var W = env.W, H = env.H, i, ph2 = H * (env.kids ? 0.22 : 0.26), mx = W * 0.05;
+        var left = null, right = null;
+        env.P.forEach(function (p) { if (p.x < W / 2) { if (!left || p.x < left.x) left = p; } else if (!right || p.x > right.x) right = p; });
+        if (env.P.length === 1) { left = env.P[0]; right = null; }
+        if (left) pl.y += (left.y - pl.y) * Math.min(1, dt * 16);
+        if (right) pr.y += (right.y - pr.y) * Math.min(1, dt * 16);
+        else { var tg = ball.y, sp = H * (0.45 + 0.04 * env.level()); pr.y += Math.max(-sp * dt, Math.min(sp * dt, tg - pr.y)); }
+        if (ball.wait > 0) { ball.wait -= dt; return; }
+        ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+        if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); } if (ball.y > H - ball.r) { ball.y = H - ball.r; ball.vy = -Math.abs(ball.vy); }
+        [[pl.y, mx + W * 0.012, -1], [pr.y, W - mx - W * 0.012, 1]].forEach(function (pd) {
+          var px = pd[1], dir = pd[2];
+          if (ball.vx * dir > 0 && Math.abs(ball.x - px) < ball.r + W * 0.012 && Math.abs(ball.y - pd[0]) < ph2 / 2 + ball.r) {
+            var off = (ball.y - pd[0]) / (ph2 / 2), v = Math.min(H * 1.9, Math.hypot(ball.vx, ball.vy) * 1.04);
+            ball.vy = v * 0.7 * off; ball.vx = -dir * Math.sqrt(Math.max(v * v - ball.vy * ball.vy, v * v * 0.3)); ball.x = px - dir * (ball.r + W * 0.012);
+            if (dir < 0) env.hit(ball.x, ball.y); else if (env.P.length > 1) env.hit(ball.x, ball.y); else env.bounce(ball.x, ball.y);
+          }
+        });
+        if (ball.x < -ball.r) { env.miss(0, ball.y); serve(1); } else if (ball.x > W + ball.r) { if (env.P.length > 1) env.miss(W, ball.y); serve(-1); }
+      },
+      draw: function (c, now) {
+        var W = env.W, H = env.H, ph2 = H * (env.kids ? 0.22 : 0.26), mx = W * 0.05, i;
+        c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 4; c.setLineDash([16, 18]); c.beginPath(); c.moveTo(W / 2, H * 0.12); c.lineTo(W / 2, H); c.stroke(); c.setLineDash([]);
+        [[pl.y, mx, '#38bdf8'], [pr.y, W - mx - W * 0.024, '#f472b6']].forEach(function (pd) {
+          c.fillStyle = pd[2]; rr(c, pd[1], pd[0] - ph2 / 2, W * 0.024, ph2, W * 0.012); c.fill();
+        });
+        c.drawImage(env.sprite('🦠', 128), ball.x - ball.r * 1.8, ball.y - ball.r * 1.8, ball.r * 3.6, ball.r * 3.6);
+      }
+    };
+  };
+
   window.Games = G;
-  window.GAME_LIST = [{ id: 'space', e: '🚀', k: 'gSpace' }, { id: 'ninja', e: '⚔️', k: 'gNinja' }, { id: 'whack', e: '🔨', k: 'gWhack' }, { id: 'brick', e: '🧱', k: 'gBrick' }, { id: 'flap', e: '🛡️', k: 'gFlap' }];
+  window.GAME_LIST = [{ id: 'space', e: '🚀', k: 'gSpace' }, { id: 'ninja', e: '⚔️', k: 'gNinja' }, { id: 'whack', e: '🔨', k: 'gWhack' }, { id: 'brick', e: '🧱', k: 'gBrick' }, { id: 'flap', e: '🛡️', k: 'gFlap' }, { id: 'pong', e: '🏓', k: 'gPong' }];
 })();

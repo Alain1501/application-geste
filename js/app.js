@@ -11,9 +11,31 @@
       var s = JSON.parse(localStorage.getItem('geste.cfg') || '{}');
       for (k in s) C[k] = s[k];
     } catch (e) {}
+    try { var saved = localStorage.getItem('geste.cfg') || ''; if (saved.indexOf('facing') < 0 && /iPhone|iPad|Android/i.test(navigator.userAgent)) C.facing = 'environment'; } catch (e) {}
   })();
 
   function $(id) { return document.getElementById(id); }
+
+  /* ---------- Statistiques locales anonymes ---------- */
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function statsLoad() { try { return JSON.parse(localStorage.getItem('geste.stats') || '{}'); } catch (e) { return {}; } }
+  function stat(kind, key, val) {
+    try {
+      var all = statsLoad(), d = all[today()] || (all[today()] = {}), g = d[kind] || (d[kind] = {});
+      if (kind === 'best') g[key] = Math.max(g[key] || 0, val); else g[key] = (g[key] || 0) + 1;
+      localStorage.setItem('geste.stats', JSON.stringify(all));
+    } catch (e) {}
+  }
+  function bestToday() { var d = statsLoad()[today()]; return d && d.best && d.best.kids || 0; }
+  function showRecord() {
+    var b = bestToday(), el = $('recordTag'); el.hidden = !b; if (b) el.textContent = '🏆 ' + b;
+  }
+  function exportStats() {
+    var all = statsLoad(), rows = ['date,type,cle,valeur'];
+    Object.keys(all).sort().forEach(function (day) { Object.keys(all[day]).forEach(function (k) { Object.keys(all[day][k]).forEach(function (kk) { rows.push([day, k, kk, all[day][k][kk]].join(',')); }); }); });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv' })); a.download = 'statistiques-jeu.csv'; document.body.appendChild(a); a.click(); a.remove();
+  }
+
   var body = document.body;
   var ALL_LANGS = window.LANG_ORDER_MAIN.concat(window.LANG_ORDER_MORE);
   var COLS = ['#2563eb', '#16a34a', '#6d28d9', '#ffd800', '#f1861b', '#be163a'];
@@ -138,7 +160,7 @@
     setPetals(0);
     state.q = 0; state.answered = false; state.returnTo = null; state.age = 0; state.carnet = ''; state.res = []; state.flipped = 0;
     Snd.start();
-    var c = center($('preview')); FX.burst(c.x, c.y, { count: 40, power: 1.4 }); FX.ring(c.x, c.y, '#6d28d9');
+    stat('visites', 'total'); var c = center($('preview')); FX.burst(c.x, c.y, { count: 40, power: 1.4 }); FX.ring(c.x, c.y, '#6d28d9');
     show('lang');
   }
 
@@ -147,7 +169,7 @@
     setPetals(6);
     state.q = 0; state.answered = false; state.returnTo = null; state.age = 0; state.carnet = ''; state.res = []; state.flipped = 0;
     sh.kids = false;
-    show('attract');
+    show('attract'); showRecord();
   }
 
   /* ---------- Accroche et langues : rotation des langues ---------- */
@@ -366,7 +388,7 @@
     return u + (u.indexOf('?') > -1 ? '&' : '?') + 'lang=' + encodeURIComponent(state.lang);
   }
   function renderEnd() {
-    setPetals(6);
+    stat('parcours', 'termines'); setPetals(6);
     var url = formLink();
     try {
       var qr = window.qrcode(0, 'M'); qr.addData(url); qr.make();
@@ -385,7 +407,7 @@
     if (a === 'lang') {
       Snd.select();
       var c = center(el); FX.burst(c.x, c.y, { count: 34 }); FX.ring(c.x, c.y, el.style.getPropertyValue('--a'));
-      setLang(el.getAttribute('data-lang'));
+      setLang(el.getAttribute('data-lang')); stat('langues', el.getAttribute('data-lang'));
       if (state.returnTo) { var r = state.returnTo; state.returnTo = null; show(r, true); }
       else { setPetals(1); state.q = 0; show('shield'); }
     } else if (a === 'changeLang') { state.returnTo = state.screen; show('lang'); }
@@ -511,7 +533,9 @@
     }
     /* retour automatique à l'accueil */
     var limit = state.screen === 'end' ? C.endResetMs : C.idleResetMs;
-    if (!sh.kids && now - lastActivity > limit) { resetAll(); return; }
+    var rest = limit - (now - lastActivity), iw = $('idleWarn');
+    if (!sh.kids && rest < 8000 && state.screen !== 'end' && state.screen !== 'shield') { iw.hidden = false; iw.textContent = '↩ ' + Math.max(1, Math.ceil(rest / 1000)); } else if (!iw.hidden) iw.hidden = true;
+    if (!sh.kids && rest < 0) { iw.hidden = true; resetAll(); return; }
     if (!active) return;
 
     /* verrou après un changement d'écran : on attend que la main bouge */
@@ -582,8 +606,11 @@
     hands.onResults(onResults);
   }
 
+  var bootDone = false;
+  function hideBoot() { if (bootDone) return; bootDone = true; $('boot').classList.add('off'); setTimeout(function () { $('boot').hidden = true; }, 500); }
+  setTimeout(hideBoot, 12000);
   function onResults(res) {
-    frames++;
+    frames++; hideBoot();
     cx.clearRect(0, 0, cv.width, cv.height);
     var hs = res.multiHandLandmarks || [];
     if (crop.w < 1) hs.forEach(function (lm) { lm.forEach(function (pt) { pt.x = crop.x0 + pt.x * crop.w; pt.y = crop.y0 + pt.y * crop.h; }); });
@@ -634,6 +661,7 @@
     }).then(function () {
       setMsg(''); populateCams();
     }).catch(function (err) {
+      hideBoot();
       setMsg(err && err.name === 'NotAllowedError' ? 'Caméra refusée. Autorisez-la dans le navigateur.' : 'Caméra introuvable. Souris et clavier restent utilisables.');
     });
   }
@@ -650,18 +678,16 @@
         var o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || ('Caméra ' + (i + 1)); if (C.cameraId === d.deviceId) o.selected = true; sel.appendChild(o);
       });
     }).catch(function () {});
-    $('cpFar').checked = !!C.far; $('cpFlip').checked = !!C.flip;
+    $('cpFar').checked = !!C.far;
   }
   $('btnCam').addEventListener('click', function (e) { e.stopPropagation(); $('camPanel').hidden = !$('camPanel').hidden; if (!$('camPanel').hidden) fillCamPanel(); });
   $('camPanel').addEventListener('click', function (e) { e.stopPropagation(); });
   $('cpClose').addEventListener('click', function () { $('camPanel').hidden = true; });
   function restartCam(opts) { C.cameraId = opts.id || ''; C.facing = opts.facing || ''; saveCam(); startCamera(); }
   $('cpSel').addEventListener('change', function () { restartCam({ id: this.value }); });
-  $('cpFront').addEventListener('click', function () { restartCam({ facing: 'user' }); });
-  $('cpBack').addEventListener('click', function () { restartCam({ facing: 'environment' }); });
+  $('cpFlipCam').addEventListener('click', function () { restartCam({ facing: (C.facing === 'environment') ? 'user' : 'environment' }); });
   $('cpFar').addEventListener('change', function () { C.far = this.checked; saveCam(); if (hands) hands.setOptions({ modelComplexity: C.far ? 1 : 0, minDetectionConfidence: C.far ? 0.4 : 0.5 }); startCamera(); });
-  $('cpFlip').addEventListener('change', function () { C.flip = this.checked; saveCam(); applyFlip(); });
-  applyFlip();
+  applyFlip(); showRecord();
 
   /* ---------- Panneau équipe ---------- */
   var staff = $('staff');
@@ -684,6 +710,7 @@
   }
   $('stDwell').addEventListener('input', function () { $('stDwellVal').textContent = this.value + ' ms'; });
   $('stFull').addEventListener('click', toggleFull);
+  $('stExport').addEventListener('click', exportStats);
   $('stReset').addEventListener('click', function () { resetAll(); });
   $('stClose').addEventListener('click', function () { staff.hidden = true; });
   $('stSave').addEventListener('click', function () {
@@ -736,7 +763,12 @@
     $('shieldTitle').hidden = false; $('shieldTitle').textContent = T('menuTitle'); $('shieldTitle').setAttribute('dir', isRtl(state.lang) ? 'rtl' : 'ltr');
     $('btnSkip').hidden = sh.kids; $('btnQuitKids').hidden = !sh.kids; dzT = -1e9;
   }
+  function showFact() {
+    var k = [1, 2, 3, 4][Math.floor(Math.random() * 4)], el = $('shieldFact');
+    el.textContent = T('c' + k + 't') + ' : ' + T('c' + k + 'a'); el.setAttribute('dir', isRtl(state.lang) ? 'rtl' : 'ltr'); el.hidden = false;
+  }
   function renderShield() {
+    $('shieldFact').hidden = true;
     var st = $('stage');
     sh.W = st.clientWidth; sh.H = st.clientHeight;
     shCanvas.width = sh.W; shCanvas.height = sh.H;
@@ -746,7 +778,7 @@
   }
   function startGameId(id) {
     Snd.start(); $('gameMenu').hidden = true; dzT = -1e9;
-    sh.game = id; resetSpace(); sh.t0 = performance.now();
+    stat('jeux', id + (sh.kids ? '_enfants' : '')); sh.game = id; resetSpace(); sh.t0 = performance.now();
     $('shieldTitle').hidden = sh.kids || id !== 'space'; $('shieldTitle').textContent = T('spaceTitle');
     $('shieldDone').hidden = true; $('btnShieldCont').hidden = true;
     sh.gobj = null; sh.gt = 0;
@@ -807,7 +839,7 @@
       return;
     }
     var over = sh.kids && sh.overAt, done = !sh.kids && sh.doneAt;
-    if (over && now - sh.overAt > 5500) { showMenu(); return; }
+    if (over && now - sh.overAt > 5500) { saveBest(); showMenu(); return; }
     try {
       if (!over && !done) sh.gobj.update(Math.min(dt, 0.05), now);
       sh.gobj.draw(c, now);
@@ -830,14 +862,15 @@
       }
     } catch (err) { if (window.console) console.error(err); }
     if (!sh.kids && !sh.doneAt && sh.kills >= SPACE_GOAL) {
-      sh.doneAt = now; Snd.shield(); $('shieldTitle').hidden = true; $('shieldDone').hidden = false; $('btnShieldCont').hidden = false; startLock();
+      sh.doneAt = now; Snd.shield(); $('shieldTitle').hidden = true; $('shieldDone').hidden = false; $('btnShieldCont').hidden = false; startLock(); showFact();
       FX.confetti(W / 2 + sr.left, H * 0.5 + sr.top, 100, 1.6); FX.emojis(W / 2 + sr.left, H * 0.5 + sr.top, ['🚀', '⭐', '✨', '💙'], 12);
     }
     if (!sh.kids && ((sh.doneAt && now - sh.doneAt > 9000) || now - sh.t0 > 80000)) leaveShield();
   }
   function leaveShield() { sh.on = false; setPetals(2); state.q = 0; show('cards'); }
   function startKids() { sh.kids = true; Snd.start(); show('shield'); }
-  function quitKids() { sh.kids = false; resetAll(); }
+  function saveBest() { if (sh.kids && sh.score) stat('best', 'kids', sh.score); }
+  function quitKids() { saveBest(); sh.kids = false; resetAll(); }
 
   /* mains détectées -> positions du vaisseau (-1 à 1), une main = un vaisseau */
   function inputXs(now) {
@@ -926,7 +959,7 @@
             Snd.pop(1 + (sh.kills % 6));
             if (sh.kids && sh.kills % 10 === 0) { sh.level++; sh.bannerAt = now; Snd.good(); }
             if (!sh.kids && !sh.doneAt && sh.kills >= SPACE_GOAL) {
-              sh.doneAt = now; Snd.shield(); $('shieldTitle').hidden = true; $('shieldDone').hidden = false; $('btnShieldCont').hidden = false; startLock();
+              sh.doneAt = now; Snd.shield(); $('shieldTitle').hidden = true; $('shieldDone').hidden = false; $('btnShieldCont').hidden = false; startLock(); showFact();
               FX.confetti(W / 2 + sr.left, H * 0.5 + sr.top, 100, 1.6); FX.emojis(W / 2 + sr.left, H * 0.5 + sr.top, ['🚀', '⭐', '✨', '💙'], 12);
             }
           } else { sh.fx.push({ x: px(en.x, en.d), y: py(en.d), r: base * 0.05, t: now, c: '255,255,255' }); }

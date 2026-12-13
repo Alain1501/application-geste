@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#050a1c">
 <link rel="icon" type="image/png" href="img/EMV.png">
-<link rel="stylesheet" href="css/style.css?v=28">
+<link rel="stylesheet" href="css/style.css?v=30">
 </head>
 <body data-screen="attract">
 
@@ -45,13 +45,9 @@
     <span class="orbit o3" aria-hidden="true">🩺</span>
     <span class="orbit o4" aria-hidden="true">⭐</span>
     <div class="waveHand" aria-hidden="true">🖐️</div>
+    <div class="recordTag" id="recordTag" hidden></div>
     <button type="button" class="camBtn" id="btnCam" title="Choisir la caméra">📷 Caméra</button>
-    <div class="camPanel" id="camPanel" hidden><b>Caméra</b>
-      <select id="cpSel"></select>
-      <div class="cpRow"><button type="button" id="cpFront">Avant</button><button type="button" id="cpBack">Arrière (téléphone)</button></div>
-      <label><input type="checkbox" id="cpFar"> Mode distance 1 à 3 m (zoom, plus précis)</label>
-      <label><input type="checkbox" id="cpFlip"> Inverser gauche et droite</label>
-      <button type="button" id="cpClose">Fermer</button></div>
+    
     <button type="button" class="kidsBtn" id="btnKids" title="Mode jeu : à activer à la souris">🎮 Mode jeu (souris)</button>
   </section>
 
@@ -69,6 +65,7 @@
     <div class="shieldBar" id="shieldTitle"></div>
     <button type="button" class="kidsQuit" id="btnQuitKids" hidden>✕ Quitter le mode jeu</button>
     <div class="shieldBar shieldDone" id="shieldDone" hidden></div>
+    <div class="shieldFact" id="shieldFact" hidden></div>
     <button type="button" class="contBtn skipBtn" id="btnSkip" data-dwell data-dwell-ms="1600" data-act="skip"><span id="lblSkip">Passer</span></button>
     <button type="button" class="contBtn big shieldCont" id="btnShieldCont" data-dwell data-dwell-ms="900" data-act="skip" hidden><span id="lblShieldCont">Continuer</span> <b>➜</b></button>
   </section>
@@ -180,7 +177,14 @@
   <div class="camMsg" id="camMsg">Démarrage de la caméra…</div>
 </div>
 
+<div class="camPanel" id="camPanel" hidden><b>Caméra</b>
+  <select id="cpSel"></select>
+  <button type="button" id="cpFlipCam">🔄 Retourner la caméra (avant / arrière)</button>
+  <label><input type="checkbox" id="cpFar"> Mode distance 1 à 3 m</label>
+  <button type="button" id="cpClose">Fermer</button></div>
 <canvas class="fx" id="fx"></canvas>
+<div class="boot" id="boot"><div class="bootIn"><div class="bootHand">🖐️</div><div class="bootTx">Préparation… · Loading…</div></div></div>
+<div class="idleWarn" id="idleWarn" hidden></div>
 <div id="dbg" class="dbg" hidden></div>
 
 <!-- Curseur main -->
@@ -207,6 +211,7 @@
   <p class="stStatus" id="stStatus"></p>
   <div class="stBtns">
     <button type="button" id="stFull">Plein écran</button>
+    <button type="button" id="stExport">Exporter les statistiques</button>
     <button type="button" id="stReset">Revenir à l’accueil</button>
     <button type="button" id="stSave">Enregistrer</button>
     <button type="button" id="stClose">Fermer</button>
@@ -214,17 +219,17 @@
   <p class="stHelp">Touches. S réglages, F plein écran, Échap accueil, M souris comme main, N son. Le son démarre après un premier clic ou une touche.</p>
 </aside>
 
-<script src="js/config.js?v=28"></script>
-<script src="js/i18n.js?v=28"></script>
-<script src="js/i18n2.js?v=28"></script>
-<script src="js/i18n3.js?v=28"></script>
-<script src="js/i18n4.js?v=28"></script>
-<script src="js/i18n5.js?v=28"></script>
-<script src="js/games.js?v=28"></script>
+<script src="js/config.js?v=30"></script>
+<script src="js/i18n.js?v=30"></script>
+<script src="js/i18n2.js?v=30"></script>
+<script src="js/i18n3.js?v=30"></script>
+<script src="js/i18n4.js?v=30"></script>
+<script src="js/i18n5.js?v=30"></script>
+<script src="js/games.js?v=30"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/hands/hands.js"></script>
-<script src="js/fx.js?v=28"></script>
-<script src="js/sound.js?v=28"></script>
-<script src="js/app.js?v=28"></script>
+<script src="js/fx.js?v=30"></script>
+<script src="js/sound.js?v=30"></script>
+<script src="js/app.js?v=30"></script>
 </body>
 </html>
