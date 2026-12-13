@@ -558,7 +558,9 @@
     c.globalAlpha = 1;
   }
   var HCOL = ['#eef2ff', '#ffe4f1', '#fff6c2', '#dcfce7', '#dbeafe'];
+  var HAND_SKIN = false; /* curseur main 3D désactivé : retour au curseur rond */
   function paintHands(now, active, dx, dy) {
+    if (!HAND_SKIN) return false;
     var show = active && ptr.src === 'hand' && lastHands.length && now - lastHandsT < 350, k;
     if (!show) { if (handDrawn) { hcx.clearRect(0, 0, hcv.width, hcv.height); handDrawn = false; } return false; }
     hcx.clearRect(0, 0, hcv.width, hcv.height); handDrawn = true;
