@@ -2,7 +2,7 @@
 window.CONFIG = {
   /* Page ouverte par le QR code. Le jeu ajoute ?lang=xx (la langue choisie). À confirmer avec l'équipe. */
   formUrl: "https://vaccination-sud77.fr/college/autorisation-vaccination.html",
-  dwellMs: 1200,          /* temps pendant lequel le doigt reste sur un bouton pour le valider */
+  dwellMs: 1600,          /* temps pendant lequel le doigt reste sur un bouton pour le valider */
   attractToStartMs: 500,  /* temps de présence d'une main pour démarrer depuis l'accueil */
   idleResetMs: 25000,     /* retour à l'accueil sans activité */
   endResetMs: 60000,      /* retour à l'accueil depuis l'écran final */

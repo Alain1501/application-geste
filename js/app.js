@@ -121,8 +121,8 @@
     sh.on = (name === 'shield');
     if (hands) { try { hands.setOptions({ maxNumHands: (name === 'shield' && sh.kids) ? 4 : 2 }); } catch (e) {} }
     Snd.whoosh();
-    startLock();
-    if (keep) { setTexts(); return; }
+    startLock(); updateNav();
+    if (keep) { setTexts(); updateNav(); return; }
     if (name === 'lang') renderLangTexts(tickLang());
     if (name === 'shield') renderShield();
     if (name === 'cards') renderCards();
@@ -402,6 +402,59 @@
     setTimeout(function () { if (state.screen === 'end') { FX.confetti(W * 0.5, H * 0.9, 80, 1.6); FX.emojis(W * 0.5, H * 0.8, ['🎉', '⭐', '💙', '🛡️'], 10); } }, 2600);
   }
 
+
+  /* ---------- Boutons retour et suivant ---------- */
+  var ORDER = ['lang', 'shield', 'cards', 'quiz', 'carnet', 'age', 'end'];
+  function goBack() {
+    var sc = state.screen;
+    if (sc === 'lang') { if (state.returnTo) { var r = state.returnTo; state.returnTo = null; show(r, true); } else resetAll(); return; }
+    var i = ORDER.indexOf(sc); if (i <= 0) return;
+    var prev = ORDER[i - 1];
+    if (prev === 'shield') { sh.on = false; sh.kids = false; setPetals(1); }
+    else if (prev === 'cards') setPetals(2); else if (prev === 'quiz') { setPetals(3); state.q = 0; } else if (prev === 'carnet') setPetals(4);
+    show(prev);
+  }
+  function goFwd() {
+    var sc = state.screen;
+    if (sc === 'lang') { setPetals(1); state.q = 0; show('shield'); }
+    else if (sc === 'shield') leaveShield();
+    else if (sc === 'cards') toQuiz();
+    else if (sc === 'quiz') { setPetals(4); show('carnet'); }
+    else if (sc === 'carnet') show('age');
+    else if (sc === 'age') show('end');
+  }
+  function updateNav() {
+    var sc = state.screen, nb = $('navBar'), vis = ORDER.indexOf(sc) >= 0 && !sh.kids && !(sc === 'shield' && sh.game !== 'menu' && !sh.doneAt);
+    nb.hidden = !vis; if (!vis) return;
+    $('navBack').textContent = '← ' + T('navBack'); $('navFwd').textContent = T('navNext') + ' →'; $('navFwd').hidden = (sc === 'end'); dzT = -1e9;
+  }
+  /* ---------- Conseils de mouvement ---------- */
+  var coach = { last: -1e9, hide: 0, msgAt: {}, hist: [], noHand: 0 };
+  function coachSay(key, now) {
+    if (now - coach.last < 7000 || now - (coach.msgAt[key] || -1e9) < 20000) return;
+    coach.last = now; coach.msgAt[key] = now; var el = $('coach'); el.textContent = '💡 ' + T(key); el.setAttribute('dir', isRtl(state.lang) ? 'rtl' : 'ltr'); el.hidden = false; coach.hide = now + 3600;
+  }
+  function coachUpdate(now, hasHand, x, y) {
+    if (coach.hide && now > coach.hide) { $('coach').hidden = true; coach.hide = 0; }
+    var sc = state.screen;
+    if (sc === 'attract' || (sc === 'shield' && sh.game !== 'menu') || sh.kids || ORDER.indexOf(sc) < 0 || sc === 'end') { coach.hist = []; coach.noHand = 0; return; }
+    if (!hasHand) { coach.hist = []; if (!coach.noHand) coach.noHand = now; if (now - coach.noHand > 5000) coachSay('coachRaise', now); return; }
+    coach.noHand = 0;
+    var h = coach.hist; h.push({ t: now, x: x, y: y }); while (h.length && now - h[0].t > 1500) h.shift();
+    var H = window.innerHeight, W = window.innerWidth, i, path = 0, rev = 0, pv = 0, k;
+    /* trop vite */
+    var rec = h.filter(function (q) { return now - q.t < 500; });
+    if (rec.length > 4 && now - rec[0].t > 350) { for (i = 1; i < rec.length; i++) path += Math.hypot(rec[i].x - rec[i - 1].x, rec[i].y - rec[i - 1].y); if (path / ((now - rec[0].t) / 1000) / H > 1.9) coachSay('coachSlow', now); }
+    /* va-et-vient sans se poser */
+    if (h.length > 20 && now - h[0].t > 1100) {
+      var tot = 0; for (i = 1; i < h.length; i++) { var dx = h[i].x - h[i - 1].x; tot += Math.abs(dx); if (Math.abs(dx) > 3) { k = dx > 0 ? 1 : -1; if (pv && k !== pv) rev++; pv = k; } }
+      if (rev >= 5 && tot > W * 0.6) coachSay('coachCalm', now);
+    }
+    /* main trop petite (trop loin) ou au bord de l'image */
+    if (lastPalm && lastPalm < 0.05) { if (!smallSince) smallSince = now; if (now - smallSince > 1800) coachSay('coachNear', now); } else smallSince = 0;
+    if (edgeAtNow) { if (!edgeSince) edgeSince = now; if (now - edgeSince > 1300) coachSay('coachCenter', now); } else edgeSince = 0;
+  }
+
   /* ---------- Actions ---------- */
   function act(a, el) {
     if (a === 'lang') {
@@ -423,6 +476,8 @@
     else if (a === 'age') chooseAge(parseInt(el.getAttribute('data-age'), 10), el);
     else if (a === 'finish') show('end');
     else if (a === 'restart') resetAll();
+    else if (a === 'back') goBack();
+    else if (a === 'fwd') goFwd();
   }
   document.addEventListener('click', function (e) {
     if (state.screen === 'attract' && !e.target.closest('.staff') && !e.target.closest('#btnKids') && !e.target.closest('#btnCam') && !e.target.closest('#camPanel')) { startGame(); return; }
@@ -587,6 +642,7 @@
     }
     if (C.mouseAsHand && ptr.src === 'mouse') ptr.seen = now;
     var active = ptr.has && (now - ptr.seen) < C.handLostMs;
+    coachUpdate(now, active && ptr.src === 'hand', disp.x, disp.y);
     var drawn = paintHands(now, active, disp.x, disp.y);
     cursor.classList.toggle('on', active && !drawn);
     spot.classList.toggle('on', active && state.screen !== 'shield');
@@ -684,6 +740,8 @@
     hands.onResults(onResults);
   }
 
+  var edgeAtNow = false;
+  var hlock = { pos: null, t: 0 }, lastPalm = 0, edgeSince = 0, smallSince = 0;
   var bootDone = false;
   function hideBoot() { if (bootDone) return; bootDone = true; $('boot').classList.add('off'); setTimeout(function () { $('boot').hidden = true; }, 500); }
   setTimeout(hideBoot, 12000);
@@ -710,17 +768,25 @@
     nHands = hs.length;
     lastHands = hs; lastHandsT = performance.now();
     if (!hs.length) return;
-    var best = null, bs = 0;
+    var best = null, bs = 0, nowH = performance.now();
     hs.forEach(function (lm) {
-      var s = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y);
-      if (s > bs) { bs = s; best = lm; }
       cx.fillStyle = '#fff';
       lm.forEach(function (pt) { cx.beginPath(); cx.arc(pt.x * cv.width, pt.y * cv.height, 3, 0, 6.3); cx.fill(); });
     });
+    /* la première main reconnue garde le curseur ; on ne bascule sur une autre qu'une fois la première perdue */
+    if (hlock.pos && nowH - hlock.t < 1500) {
+      var cd = 0.3; hs.forEach(function (lm) { var d = Math.hypot(lm[9].x - hlock.pos.x, lm[9].y - hlock.pos.y); if (d < cd) { cd = d; best = lm; } });
+      if (!best) return;
+    } else {
+      hs.forEach(function (lm) { var s2 = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y); if (s2 > bs) { bs = s2; best = lm; } });
+    }
+    bs = Math.hypot(best[0].x - best[9].x, best[0].y - best[9].y);
+    hlock.pos = { x: best[9].x, y: best[9].y }; hlock.t = nowH; lastPalm = bs;
     primary = best; cx.fillStyle = '#2563eb'; cx.beginPath(); cx.arc(best[8].x * cv.width, best[8].y * cv.height, 8, 0, 6.3); cx.fill();
     if (bs < 0.025) return;
     var z = C.zone, tip = best[8], now = performance.now();
     var nx = (hx(tip) - z.x0) / (z.x1 - z.x0), ny = (tip.y - z.y0) / (z.y1 - z.y0);
+    edgeAtNow = (nx <= 0 || nx >= 1 || ny <= 0 || ny >= 1);
     nx = Math.max(0, Math.min(1, nx)); ny = Math.max(0, Math.min(1, ny));
     var tx = nx * window.innerWidth, ty = ny * window.innerHeight;
     if (!ptr.has || ptr.src !== 'hand' || now - ptr.seen > C.handLostMs) { ptr.x = tx; ptr.y = ty; }
@@ -854,7 +920,7 @@
     sh.game = 'menu'; sh.gobj = null; sh.overAt = 0; sh.doneAt = 0;
     buildMenu(); $('gameMenu').hidden = false; $('shieldDone').hidden = true; $('btnShieldCont').hidden = true;
     $('shieldTitle').hidden = false; $('shieldTitle').textContent = T('menuTitle'); $('shieldTitle').setAttribute('dir', isRtl(state.lang) ? 'rtl' : 'ltr');
-    $('btnSkip').hidden = sh.kids; $('btnQuitKids').hidden = !sh.kids; dzT = -1e9;
+    $('btnSkip').hidden = sh.kids; $('btnQuitKids').hidden = !sh.kids; dzT = -1e9; updateNav();
   }
 
   /* messages d'encouragement et message caché de chaque jeu */
@@ -893,7 +959,7 @@
     stat('jeux', id + (sh.kids ? '_enfants' : '')); sh.game = id; sh.msg = null; resetSpace(); sh.t0 = performance.now();
     $('shieldTitle').hidden = sh.kids || id !== 'space'; $('shieldTitle').textContent = T('spaceTitle');
     $('shieldDone').hidden = true; $('btnShieldCont').hidden = true;
-    sh.gobj = null; sh.gt = 0;
+    sh.gobj = null; sh.gt = 0; updateNav();
     if (id !== 'space') sh.gobj = window.Games[id](genv);
   }
   var genv = {
@@ -1189,6 +1255,7 @@
   /* Accès pour les tests */
   window.__geste = {
     state: state, show: show, startGame: startGame, act: act, sh: sh,
+    coach: function () { return coach; },
     setHands: function (arr, x, y) { lastHands = arr; lastHandsT = performance.now(); primary = arr[0]; ptr.x = x; ptr.y = y; ptr.has = true; ptr.seen = performance.now(); ptr.src = 'hand'; },
     setPointer: function (x, y) { ptr.x = x; ptr.y = y; ptr.has = true; ptr.seen = performance.now(); ptr.src = 'hand'; }
   };
